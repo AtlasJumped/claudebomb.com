@@ -1,0 +1,2251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polyrepo Tax | Open library | claudebomb.com</title>
+<meta name="description" content="--- name: polyrepo-tax description: Use when a user wants to know what their polyrepo setup costs - bugs from version drift and cross-repo changes, de">
+<meta property="og:title" content="Polyrepo Tax | Open library | claudebomb.com">
+<meta property="og:description" content="--- name: polyrepo-tax description: Use when a user wants to know what their polyrepo setup costs - bugs from version drift and cross-repo changes, de">
+<meta property="og:url" content="https://claudebomb.com/l/pc/polyrepo-tax/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://claudebomb.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fff6e0">
+<link rel="canonical" href="https://claudebomb.com/l/pc/polyrepo-tax/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='19' r='10' fill='%23151515'/%3E%3Crect x='18' y='6.5' width='6' height='5' rx='1.2' transform='rotate(40 21 9)' fill='%23151515'/%3E%3Cpath d='M23.5 6.5c2-2.5 4 .5 5.5-2.5' fill='none' stroke='%23151515' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M29.6 1.2c1.6 2.2 2.4 3.6 1.2 5.4-1 1.3-3.2 1.3-4 0-.9-1.6.6-2.7 1-3.6.3-.6.9-1.1 1.8-1.8z' fill='%23ff5a36'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/cb.css?v=7">
+</head>
+<body id="top">
+<a class="skip" href="#prompt">Skip to the prompt</a>
+<header class="hdr">
+ <a class="logo" href="/" aria-label="claudebomb.com, home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="19" r="10" fill="#151515"/><rect x="18" y="6.5" width="6" height="5" rx="1.2" transform="rotate(40 21 9)" fill="#151515"/><path d="M23.5 6.5c2-2.5 4 .5 5.5-2.5" fill="none" stroke="#ff5a36" stroke-width="2" stroke-linecap="round"/></svg>claudebomb</a>
+ <nav class="nav" aria-label="Main"><a href="/#bank">Our prompts</a><a href="/library/">Open library</a><a href="/council/">Council</a><a href="/#ask">Ask for one</a></nav>
+</header>
+<div class="promise"><div class="wrap"><a href="/#what">What is claudebomb</a><a href="/my/">My prompts</a><a href="/build/">Build a prompt</a></div></div>
+<main>
+<section class="sec hero" aria-labelledby="h1">
+ <div class="wrap">
+  <p class="eyebrow"><a class="tag" href="/library/">Open library</a></p>
+  <h1 class="sm" id="h1">Polyrepo Tax</h1>
+  <p class="saves">From <a href="https://prompts.chat">prompts.chat</a>. Contributed by santoshyadavdev. Public domain under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>, copied from <a href="https://github.com/f/prompts.chat/blob/c3e776776d850962beb8023cabf2966d9a5bcb69/prompts.csv">this saved version of its prompt list</a>.</p>
+  <div class="btns"><button class="btn" type="button" data-copyl data-copym>Copy prompt</button><a class="btn ghost" href="#mine">Make it yours</a><a class="btn ghost" href="https://prompts.chat">Open the source</a></div>
+  <div class="act" id="act"></div>
+ </div>
+</section>
+<section class="sec bank" id="prompt" aria-labelledby="pr-h">
+ <div class="wrap">
+  <h2 id="pr-h">The prompt</h2>
+  <pre id="pt">---
+name: polyrepo-tax
+description: Use when a user wants to know what their polyrepo setup costs - bugs from version drift and cross-repo changes, developer and CI time spent on internal dependency bumps, releases and duplicated fixes - converted to money, or wants a business case and migration plan for moving several repositories into a monorepo. Read-only; analyzes git history and writes Markdown and JSON reports.
+---
+
+# Polyrepo Tax
+
+Measure what splitting code across repositories costs an organization, from the
+repositories&#x27; own git history: bugs attributable to repo boundaries, developer
+hours and CI minutes spent moving code between repos, the equivalent money, and
+a migration plan for the repos that would actually benefit.
+
+Prerequisites: Node ≥ 22.5 and git. Optional: an authenticated `gh` CLI for real CI minutes.
+`$S` is this skill&#x27;s directory (the one holding this file). The work dir is `$W` = `$(node -p &#x27;require(&quot;os&quot;).tmpdir()&#x27;)/polyrepo-tax`.
+
+## Rules
+
+- **Read-only.** Never push, open PRs, edit files or run builds in the analysed repos. Allowed writes: clones and config under `$W`, and the reports (`polyrepo-tax-report.{md,json,html}`, `migration-plan.md`) (default `${tmpdir}/polyrepo-tax-reports`, or a user-given dir).
+- Allowed commands: `git clone --bare` / `git fetch` into `$W`, read-only `git` (`log`, `show`, `ls-tree`, `for-each-ref`, `rev-parse`), `node $S/scripts/analyze.mjs`, `node $S/scripts/render-html.mjs`, `node $S/scripts/fetch-ci.mjs` (only `gh api` GETs), and `gh repo list` to discover repos.
+- **Estimates, not invoices.** Every number must trace to commits or to a stated assumption. Never invent counts, rates, incidents or CI minutes. Use the user&#x27;s numbers when given; otherwise use the defaults and label them as defaults.
+- **Attribution, not blame.** Bugs are &quot;attributable to repo boundaries&quot; with a confidence level, never &quot;caused by&quot; a person. Do not name individual authors in the summary.
+- **Honest recommendation.** If the measured tax is small, coupling is low or payback is longer than the user&#x27;s horizon, say that a monorepo is not worth it (or only for one cluster). Never inflate assumptions to reach a target.
+- Use only the bug categories defined in [references/signals.md](references/signals.md).
+
+## Workflow
+
+1. **Collect inputs** — follow [references/inputs.md](references/inputs.md): get the repo list, the window, internal package scopes, the loaded developer rate and the CI price. Clone the repos with full history into `$W/repos` and write `$W/polyrepo-tax.config.json`.
+2. **CI minutes (optional)** — if the repos are on GitHub and `gh auth status` succeeds, run `fetch-ci.mjs` as described in inputs.md. Otherwise skip it: the analyzer uses `ciMinutesPerCommit` and marks CI as `assumed`.
+3. **Analyze** — `node &quot;$S/scripts/analyze.mjs&quot; --config &quot;$W/polyrepo-tax.config.json&quot; --out &lt;report dir&gt;`. Signal definitions are in [references/signals.md](references/signals.md); the cost formulas are in [references/cost-model.md](references/cost-model.md).
+4. **Review** — read the high- and medium-confidence bugs in the JSON report. For each one that the commit evidence does not support (for example `git show &lt;sha&gt;` shows an unrelated change), add the full SHA to `excludeCommits` in `$W/overrides.json` and rerun step 3 with `&quot;overrides&quot;: &quot;overrides.json&quot;` in the config. Tell the user how many you excluded and why.
+5. **Migration plan** — follow [references/migration.md](references/migration.md) to turn the report&#x27;s `migration` section into a phased plan. Write it to `migration-plan.md` in the report dir, append it to the Markdown report, and run `node &quot;$S/scripts/render-html.mjs&quot; &lt;report dir&gt;/polyrepo-tax-report.json` so the HTML report includes it.
+6. **Present** — follow [references/report-format.md](references/report-format.md): where the reports are, the headline numbers as a range, the top bugs with evidence, the assumptions that drive most of the cost, and the recommendation.
+
+## Tracking
+
+Create a todo per workflow step and mark each done when its output exists.
+FILE:references/cost-model.md
+# Cost model
+
+`cost = developer hours × developerHourly + CI minutes × ciPerMinute`, computed per cost driver, then annualized as `cost × 365 / window days`.
+
+## Assumptions
+
+All are overridable through `assumptions` in the config. The report prints the values it used.
+
+| Name | Default | Used for |
+|---|---:|---|
+| `bumpHumanHours` | 0.5 | Each internal bump by a person: open, review, merge, babysit CI. |
+| `bumpBotHours` | 0.2 | Each internal bump by a bot: review and merge. |
+| `releaseHours` | 0.5 | Each internal release consumed by a sibling repo, except `publicPackages`. |
+| `coordinationHoursPerExtraRepo` | 2 | Each extra repo in a coordinated change: sequencing PRs, waiting on releases, cross-repo review. |
+| `duplicateChangeHoursPerCopy` | 1 | Each extra copy of a repeated maintenance change or duplicated fix (`bumpBotHours` instead when every copy is by a bot). |
+| `bugHours` | 8 | Each bug: triage, fix, review, release, bump. Duplicated fixes add `duplicateChangeHoursPerCopy` per extra repo. |
+| `ciMinutesPerCommit` | 15 | CI minutes per landed commit when a repo has no CI data. With CI data: `totalMinutes ÷ commits in window`. |
+| `bumpFixWindowDays` | 7 | `post-bump-fix` window. |
+| `groupWindowDays` | 14 | Max spread of one cross-repo group. |
+| `similarity` | 0.75 | Subject similarity threshold. |
+| `migrationDaysPerRepo` | 3 | One-time import + CI + ownership work per migrated repo. |
+| `migrationDaysPerConflict` | 0.5 | One-time alignment per external dependency with conflicting majors. |
+| `monorepoToolingMonthly` | 0 | Ongoing monorepo cost (remote cache, larger runners), subtracted before payback. |
+
+If the user has better numbers (for example &quot;a production incident costs us 20 hours on average&quot;), use them and say so.
+
+## CI minutes per driver
+
+Each driver&#x27;s commits (bump commits, release commits, every commit in a bug, each extra-repo commit in a group) × that repo&#x27;s CI minutes per commit. This treats an overhead commit as costing as much CI as an average landed change in that repo, including its PR runs.
+
+## Scenarios
+
+| Scenario | Bugs included |
+|---|---|
+| `low` | high confidence only |
+| `expected` | high + medium |
+| `high` | high + medium + low |
+
+Non-bug drivers are identical across scenarios. Present `low`–`high` as the range, `expected` as the headline.
+
+## Monorepo savings
+
+Share of each driver a monorepo with workspace dependencies (`workspace:*`), affected-only CI and atomic commits removes:
+
+| Driver | Removed | Reason |
+|---|---:|---|
+| Internal bumps, internal releases | 100% | Consumers build against source; no publish/bump cycle. |
+| Repeated tooling changes, duplicated fixes, fix propagation | 100% | One config and one copy of the code. |
+| Coordinated changes | 75% | One atomic PR; review across teams still costs time. |
+| Dependency regressions, post-bump fixes | 90% | The producer PR runs consumer tests; some breaks still slip past tests. |
+| Cross-repo fixes | 50% | Atomic fix, but the bug can still happen. |
+
+Payback months = one-time migration cost ÷ (annual savings ÷ 12 − `monorepoToolingMonthly`). Both sides cover only the repos that would move (coupled clusters):
+
+- Savings count an event only when its repos are all in scope: bumps and releases in migrated repos of packages produced by migrated repos, bugs whose repos all move, and the in-scope part of a cross-repo group with at least two in-scope repos. Cost per driver still covers every analysed repo.
+- One-time cost = (`migrationDaysPerRepo` × migrated repos + `migrationDaysPerConflict` × external conflicts among migrated repos) × 8 × `developerHourly`.
+
+Isolated repos are excluded from migration cost, savings and the recommendation.
+
+The model does not count costs that are real but hard to measure from git: onboarding to N toolchains, context switching, slower discovery of shared code, and security patches applied N times (unless they show up as repeated changes). Mention them qualitatively, never as numbers.
+FILE:references/inputs.md
+# Step 1 — Inputs
+
+Ask for anything below that the user has not given, in **one** message. Offer the default for each so they can just say &quot;use defaults&quot;.
+
+| Input | Default | Notes |
+|---|---|---|
+| Repositories | — (required) | Git URLs, `owner/repo` slugs, local paths, or &quot;all repos in org X that team Y contributes to&quot;. Include the libraries the apps consume, not only the apps. |
+| Window | last 12 months | Shorter windows are noisier; the report annualizes. |
+| Internal package scopes | packages published by the listed repos | e.g. `@acme/`. Add a scope when apps consume internal packages from repos that are not in the list. |
+| Loaded developer cost per hour | 100 USD | Salary + benefits + overhead ÷ working hours. Ask for their number; teams often use 75–150 USD. |
+| CI price per minute | 0.008 USD | GitHub-hosted 2-core Linux list price at the time of writing. Ask for theirs: larger runners, macOS, self-hosted and plan discounts all differ. |
+| Currency | USD | Set `rates.currency`; the report prints it. |
+| Packages also used outside these repos | none | Packages published for other teams or open source keep releasing after a migration, so their releases are not costed. Put them in `publicPackages` (or `true` for all). |
+
+To expand &quot;all repos in org X&quot;: `gh repo list X --limit 1000 --no-archived --json nameWithOwner,pushedAt`. Show the list and ask which to include. Do not guess team membership.
+
+## Clone
+
+Use bare clones with full history. Shallow clones are reported as a data problem because they hide most history.
+
+```bash
+W=&quot;$(node -p &#x27;require(&quot;os&quot;).tmpdir()&#x27;)/polyrepo-tax&quot;
+mkdir -p &quot;$W/repos&quot;
+# one per repo; for local paths, skip cloning and use the path directly
+git clone --bare --quiet https://github.com/acme/web-app.git &quot;$W/repos/web-app.git&quot;
+```
+
+If a clone fails (no access, SSO), tell the user and continue with the others; list the missing repos in the final summary.
+
+## Config
+
+Write `$W/polyrepo-tax.config.json`. Paths are relative to the config file.
+
+```json
+{
+  &quot;repos&quot;: [
+    { &quot;name&quot;: &quot;ui-lib&quot;, &quot;path&quot;: &quot;repos/ui-lib.git&quot;, &quot;github&quot;: &quot;acme/ui-lib&quot; },
+    { &quot;name&quot;: &quot;web-app&quot;, &quot;path&quot;: &quot;repos/web-app.git&quot;, &quot;github&quot;: &quot;acme/web-app&quot; }
+  ],
+  &quot;since&quot;: &quot;2025-11-25&quot;,
+  &quot;internalScopes&quot;: [&quot;@acme/&quot;],
+  &quot;publicPackages&quot;: [],
+  &quot;rates&quot;: { &quot;developerHourly&quot;: 100, &quot;ciPerMinute&quot;: 0.008, &quot;currency&quot;: &quot;USD&quot; },
+  &quot;assumptions&quot;: {},
+  &quot;ci&quot;: &quot;ci.json&quot;
+}
+```
+
+Put only overrides the user gave in `assumptions` (see cost-model.md for names). Leave out `&quot;ci&quot;` if step 2 is skipped.
+
+## CI minutes (optional)
+
+Only when `gh auth status` succeeds and repos have a `github` slug:
+
+```bash
+node &quot;$S/scripts/fetch-ci.mjs&quot; --config &quot;$W/polyrepo-tax.config.json&quot; --out &quot;$W/ci.json&quot;
+```
+
+It sums the wall-clock time of every completed GitHub Actions run in the window. The API caps a filtered query at 1000 runs, so it queries one month at a time and splits any range at the cap until each part is complete; if a single day still hits the cap, that repo fails and keeps the assumed CI minutes. It also samples job timings for up to 30 runs per repo (`--sample`) and scales the total by the measured job/wall ratio, which can be below 1 when queueing inflates wall-clock time. It makes only GET requests. A repo that fails keeps the assumed per-commit CI minutes; mention it.
+
+Other CI systems: if the user can export total CI minutes per repo for the window, write `ci.json` by hand as `{ &quot;${repo_name}&quot;: { &quot;totalMinutes&quot;: 12345 } }`.
+
+FILE:references/migration.md
+# Step 5 — Migration plan
+
+Write the plan from the report&#x27;s `migration` section. Use only facts from the report and the repos; mark anything else as a suggestion.
+
+## Decide scope first
+
+- **Migrate:** the coupled clusters in `migration.clusters`, heaviest first.
+- **Keep separate:** `migration.isolated`. Say why: no shared packages, no co-changes and no shared bugs in the window.
+- **Don&#x27;t migrate at all** when expected payback is longer than 24 months, or the user&#x27;s horizon if they gave one, or every cluster has a weight below 5. Say so plainly, and suggest cheaper fixes for the top cost drivers instead: Renovate grouping and automerge for internal bumps, a shared CI template, contract tests between producer and consumer.
+
+## Why migrate and tool options
+
+The report carries two sections built from a dated snapshot of [monorepo.tools](https://monorepo.tools/) (`scripts/monorepo-tools.json`). Copy them into the plan as they are. Do not add tools, change ratings or give reasons the report does not list.
+
+- **Why migrate** — `migration.whyMigrate`: the polyrepo costs monorepo.tools names (cumbersome code sharing, code duplication, costly cross-repo changes, hard-to-enforce conventions). Each appears only when this report measured evidence for it, with the counts. Present it as monorepo.tools&#x27; reasons, backed by this team&#x27;s numbers.
+- **Tool options** — `migration.toolOptions`: every tool monorepo.tools compares, not just one pick. Show all of them in a table with the rating, the per-category counts, the partial and unsupported counts, fit and whether the team already uses the tool.
+  - **monorepo.tools rating /10** = 10 × the features monorepo.tools marks &quot;natively supported&quot; ÷ the number of compared features. &quot;Implement your own&quot; and &quot;community provided&quot; are counted but not scored. Always call it the monorepo.tools rating, never just &quot;the rating&quot; or a neutral score.
+  - **Sources** — list every source under the table, monorepo.tools first, each with its publisher, retrieval date, role and coverage: monorepo.tools (published by Nx, scored), State of JS 2024 and 2025, and the Thoughtworks Radar (independent, not scored). The report renders this list; keep it when copying the table.
+  - **Fit** is `no` only when monorepo.tools marks polyglot support &quot;not supported&quot; and the repos contain more than JS/TS. Otherwise every tool fits; don&#x27;t infer more.
+  - State `migration.toolSource`: the URLs, the snapshot date, and that monorepo.tools is made by Nx and accepts corrections by pull request. A feature count isn&#x27;t a quality score: the team&#x27;s stack, existing tools and skills matter too. Call those out as considerations, not as rating changes.
+  - **Independent signals (not scored)** — each option carries `independent`, from sources that aren&#x27;t tool vendors: State of JS 2024 satisfaction (with its 2021 value), State of JS 2025 regular-use counts, and the Thoughtworks Technology Radar ring. They cover only some tools. Show &quot;—&quot; where none applies, never fill a gap, and never fold them into the rating: they measure sentiment, usage or expert opinion, not features. Say that every Radar blip shown is archived (none is on the current edition), and give its date.
+  - If the snapshot is older than about six months, or the user doubts a mark, tell them to check monorepo.tools/compare and update `scripts/monorepo-tools.json`. The same applies to new State of JS editions or Radar volumes. Never patch marks or signals from memory.
+
+## Plan template
+
+Write this to `migration-plan.md` in the report directory, filled in, append it to `polyrepo-tax-report.md`, then re-render the HTML report (`render-html.mjs` embeds `migration-plan.md` from the same directory):
+
+1. **Target layout and tooling** — the tool options table, then the pick: `migration.recommendedTool` is the stack-based default. If the team chooses another fitting tool from the table, use that one. Propose `apps/${repo}` for deployables and `packages/${name}` for libraries. If one repo already uses Nx, Turborepo or Bazel, build on it rather than adding a second tool.
+2. **Phase 0 — prepare (no repo moves).**
+   - Align each entry in `migration.externalConflicts`, starting with those in the most repos. Each is a normal PR in the existing repo.
+   - Agree on one package manager, Node version and lint/format config (from `repos[].packageManager`, `nodeVersion`).
+   - Freeze new internal packages outside the monorepo.
+3. **Phase 1 — first cluster.** Import the producer libraries, then their consumers, keeping history:
+   - Nx: `nx import &lt;repo-url&gt; &lt;dest-dir&gt;`
+   - Otherwise: `git subtree add --prefix=&lt;dest-dir&gt; &lt;repo-url&gt; &lt;branch&gt;`, or rewrite with `git filter-repo --to-subdirectory-filter &lt;dest-dir&gt;` and merge with `--allow-unrelated-histories`.
+   - Replace internal version ranges with `workspace:*` and delete the publish step for packages no external consumer uses.
+   - Set up affected-only CI (`nx affected` / `turbo run --affected` / Bazel target selection) so a change runs only the tests it can break.
+   - Move each repo&#x27;s CODEOWNERS entries under its new directory.
+   - Archive the old repo (read-only, README pointing to the new path) once its last open PRs are merged or moved.
+4. **Phase 2+** — the next clusters in order of weight.
+5. **Verify** — run the `monorepo-doctor` skill on the new monorepo for boundaries, cycles, caching, CI coverage and test leakage. Use `monorepo-boundaries-cleanup` to pay down what it finds.
+6. **Measure** — rerun polyrepo-tax on the old repos for the pre-migration window, and track bumps, duplicated fixes and regressions after the move.
+
+State the one-time effort (`migration.oneTime`) and payback range, and the risks: CI capacity during the transition, history-rewrite mistakes, ownership disputes, and teams that release independently.
+
+FILE:references/report-format.md
+# Step 6 — Report
+
+The analyzer writes three files to the output directory (default `${tmpdir}/polyrepo-tax-reports`):
+
+- `polyrepo-tax-report.html` — the shareable report: headline range, cost-by-driver chart, filterable bug list with commit evidence, churn, migration and assumptions. One self-contained file with no network requests, light and dark mode, printable. Re-render it with `render-html.mjs` after writing `migration-plan.md`.
+- `polyrepo-tax-report.md` — the same content as Markdown; step 5 appends the migration plan.
+- `polyrepo-tax-report.json` — the full data.
+
+## JSON shape (version 1)
+
+| Key | Contents |
+|---|---|
+| `window`, `rates`, `assumptions` | Inputs actually used. |
+| `problems` | Data problems (missing repo, shallow clone). |
+| `repos[]` | Name, commit count, packages, languages, package manager, build tools, CI files, and `ci` (`minutesPerCommit`, `source`: `measured` or `assumed`). |
+| `internal` | `packages` (producer → consumers), `bumps`, `releases`, `medianBumpLagDays`, `drift`, `skew`. |
+| `bugs[]` | `id`, `category`, `confidence`, `repos`, `title`, `why`, `commits[]` (`repo`, `sha`, `date`, `subject`). |
+| `coordinated[]`, `duplicatedTooling[]` | Cross-repo groups with commits. |
+| `cost.{low,expected,high}` | `lines[]` per driver (`count`, `hours`, `ciMinutes`, `cost`, `annualCost`, `savingsShare`, `annualSavings`) and `totals`. |
+| `migration` | `recommendedTool`, `toolOptions[]` (every monorepo.tools tool: `rating` /10, `counts` per mark, `categories[]`, `gaps`, `fit`, `fitReason`, `alreadyUsed`, `independent`: State of JS and Thoughtworks Radar data where a source covers the tool, else `null`), `whyMigrate[]` (monorepo.tools reasons with measured `evidence`), `toolSource` (URLs, snapshot date, publisher, legend, `independent` sources with metric and coverage), `clusters`, `isolated`, `coupling`, `externalConflicts`, `oneTime`, `paybackMonths`. |
+
+## What to tell the user
+
+Keep the message short; the report has the detail.
+
+1. Paths of the reports; suggest the HTML file for sharing with leadership. It contains repo names, commit subjects and SHAs, so it is as confidential as the repos.
+2. One line: expected cost for the window and annualized range, split into developer and CI money.
+3. Bug counts by confidence, and the 3 strongest bugs, each with its commit evidence.
+4. The two cost drivers that dominate, and the assumption each depends on, so the user knows which number to challenge.
+5. The recommendation: which cluster to migrate first and its payback, which repos to keep separate, or why not to migrate. When recommending a migration, give the measured reasons from `migration.whyMigrate`, and the top fitting tools from `migration.toolOptions` with their ratings and the monorepo.tools source. The full table is in the report.
+6. Data gaps: repos that failed to clone, CI that was assumed, commits you excluded in review.
+
+Never present the expected number without the range, or money without the rates that produced it.
+FILE:references/signals.md
+# Signals
+
+The analyzer reads the history reachable from each repo&#x27;s `HEAD` (`git log --no-merges`) between the window start and `now`, `package.json` diffs, tags, and the files at `HEAD`. In the bare clones from inputs.md, `HEAD` is the default branch. For a local working copy, check out the default branch first; a feature branch adds unmerged commits and misses ones it does not contain. Package ecosystems other than npm contribute to grouping signals (tickets, repeated fixes, tooling churn) but not to dependency bumps.
+
+## Internal packages
+
+A package is internal when an analysed repo publishes it (a `package.json` `name` at `HEAD`) or its name starts with a configured `internalScopes` prefix.
+
+- **Bump** — a commit that changes an internal dependency&#x27;s version range in a `package.json` upwards. Authors matching `[bot]`, Renovate, Dependabot or github-actions count as bots. One count per (commit, package). A repo bumping its own package (a playground or docs workspace) is not counted.
+- **Downgrade** — the same, but to a lower minimum version.
+- **Release** — a commit that changes the `version` field of an internal package that another analysed repo consumes, or a tag `vX.Y.Z` / `name@X.Y.Z`. Tags only date releases; costed releases come from version commits. Packages listed in `publicPackages` (also consumed outside the analysed repos) are excluded: they keep releasing in a monorepo.
+- **Lag** — days from a release to the consumer&#x27;s bump to that version.
+- **Drift / skew** — at `HEAD`, consumers below the newest known version, and internal packages used at more than one major version across repos.
+
+## Bug categories
+
+Only these categories exist. Each bug carries commit evidence.
+
+| Category | Confidence | Detected when | Why it is a repo-boundary bug |
+|---|---|---|---|
+| `dependency-regression` | high | A commit downgrades an internal dependency, or is `Revert &quot;${subject}&quot;` of a bump commit in the same repo. | An internal release broke a consumer after it shipped. In a monorepo, the producer change runs the consumer&#x27;s tests before merge. |
+| `duplicated-fix` | medium | Fix commits (see below) with near-identical subjects land in ≥2 repos within `groupWindowDays`, or share a ticket and a subject. | The same code or contract was copied into several repos and had to be fixed in each. |
+| `cross-repo-fix` | medium | Fix commits in ≥2 repos share a ticket key (`ABC-123`, `owner/repo#12`) but have different subjects. | One bug needed coordinated changes across repos: the contract between them lives nowhere. |
+| `fix-propagation` | medium | A fix commit that also bumps an internal dependency up. | The fix needed a producer release and a consumer bump to reach users. |
+| `post-bump-fix` | medium / low | A fix commit within `bumpFixWindowDays` after an internal bump in the same repo. Medium if it names the bumped package or uses compatibility words (breaking, compat, migrate, mismatch…); low if it only lands within 2 days of a **major** internal bump. | The bump exposed an integration break after release. |
+
+A **fix commit** has a `fix:`/`hotfix:`/`bugfix:` conventional prefix (but not the `deps` or `release` scopes), or has no conventional prefix and a subject containing fix/bug/hotfix/regression/broken/crash/incident (but not &quot;typo&quot;). Any other conventional type wins: `docs: fix anchors` and `chore: fix lint` are not fixes. Dependency-update subjects (`chore(deps)`, `fix(deps)`, `update dependency … to v2`) are bumps, not fixes.
+
+Each commit is assigned to at most one bug, in the order of the table rows: regressions, then groups, then single-commit categories.
+
+## Duplicated and coordinated work
+
+Commits that are not bumps, releases or bugs are grouped across repos when they share a ticket key or a near-identical subject (token Jaccard ≥ `similarity` after removing conventional prefixes, ticket keys, PR numbers and SHAs, at least 3 tokens, within `groupWindowDays`). Groups spanning more than twice the window are dropped as long-lived tickets.
+
+- **Repeated maintenance** — every commit in the group only touches CI, lint, format, TypeScript, test-runner, Docker, Renovate or editor config, or is a dependency update (`chore(deps): …`). Each extra repo is a duplicate copy. It is a cost but **not** coupling: every repo has tooling, so it never pulls repos into a migration cluster.
+- **Coordinated change** — any other group: one feature or refactor split across repos. This is coupling.
+
+## Known blind spots
+
+State these when the user questions a number:
+
+- Squash-merged PRs hide branch history; merge-commit workflows contribute every branch commit.
+- Bugs fixed without a fix-like subject, or never fixed in git (worked around in config, data or ops), are missed. Counts are a floor for the categories above, not a total bug count.
+- Bumps in lockfiles only, in non-npm manifests (Maven, Gradle, Go, Python) and Git submodule pointer updates are not counted.
+- Similar subjects can coincide by chance; review step 4 in SKILL.md exists to exclude them.
+
+FILE:scripts/analyze.mjs
+#!/usr/bin/env node
+// polyrepo-tax analyzer. Read-only: runs only `git log`, `git show`, `git ls-tree`
+// and `git for-each-ref` against the given repositories (bare clones work).
+// Usage:
+//   node analyze.mjs --config polyrepo-tax.config.json [--out DIR]
+//   node analyze.mjs ../repo-a ../repo-b [--since 2025-11-25] [--scope @acme/] [--rate 100]
+//                    [--ci-rate 0.008] [--ci ci.json] [--overrides overrides.json] [--out DIR]
+import { execFileSync } from &#x27;node:child_process&#x27;;
+import fs from &#x27;node:fs&#x27;;
+import os from &#x27;node:os&#x27;;
+import path from &#x27;node:path&#x27;;
+import { fileURLToPath } from &#x27;node:url&#x27;;
+import { renderHtml, independentSignals, toolSources } from &#x27;./render-html.mjs&#x27;;
+
+export const DEFAULT_ASSUMPTIONS = {
+  // Developer hours per event. Every value is user-overridable and printed in the report.
+  bumpHumanHours: 0.5, // open/review/merge a manual internal-dependency bump PR
+  bumpBotHours: 0.2, // review + merge a Renovate/Dependabot internal bump PR
+  releaseHours: 0.5, // cut and publish an internal release that sibling repos consume
+  coordinationHoursPerExtraRepo: 2, // sequencing PRs/releases for one change spread over N repos
+  duplicateChangeHoursPerCopy: 1, // re-applying the same tooling/config change in another repo
+  bugHours: 8, // triage + fix + release + bump for one polyrepo-attributable bug
+  ciMinutesPerCommit: 15, // used only when no CI data is supplied for a repo
+  bumpFixWindowDays: 7, // a fix this soon after an internal bump is checked for a link to it
+  groupWindowDays: 14, // max spread for &quot;same change in several repos&quot;
+  similarity: 0.75, // token Jaccard threshold for &quot;same commit subject&quot;
+  migrationDaysPerRepo: 3, // one-time cost to import one repo into the monorepo
+  migrationDaysPerConflict: 0.5, // one-time cost to align one external-dependency major-version conflict
+  monorepoToolingMonthly: 0, // ongoing $ for remote cache / tooling, if any
+};
+
+// Share of each cost a monorepo removes. Documented in references/cost-model.md.
+export const SAVINGS = {
+  bumps: 1, releases: 1, coordination: 0.75, duplicatedTooling: 1,
+  &#x27;dependency-regression&#x27;: 0.9, &#x27;post-bump-fix&#x27;: 0.9, &#x27;fix-propagation&#x27;: 1, &#x27;duplicated-fix&#x27;: 1, &#x27;cross-repo-fix&#x27;: 0.5,
+};
+
+const BOT = /\[bot\]|^renovate|^dependabot|greenkeeper|github-actions|^snyk-bot/i;
+const FIX_PREFIX = /^(fix|hotfix|bugfix)(\(([^)]*)\))?!?:/i;
+const FIX_WORD = /\b(fix(es|ed)?|bug(fix)?|hotfix|regression|broken|crash(es|ed)?|incident)\b/i;
+const DEPS_CHORE = /^(chore|build|fix|ci)\((deps|deps-dev|dependencies)\)|^(update|bump|upgrade)\b.*\b(dependency|dependencies|deps|from .* to|to v?\d)/i;
+const RELEASE = /^(chore|build)(\(release\))?:\s*(release|publish|version)|^(release|publish|version)\b|^v?\d+\.\d+\.\d+$/i;
+const COMPAT = /\b(compat|compatib\w*|breaking|incompatib\w*|migrat\w*|mismatch|api change|new version|after (the )?(bump|upgrade|update))\b/i;
+const TICKET = /\b([A-Z][A-Z0-9]{1,9})-(\d+)\b/g;
+const GH_REF = /\b([\w.-]+\/[\w.-]+)#(\d+)\b/g;
+const TICKET_STOP = new Set([&#x27;UTF&#x27;, &#x27;ISO&#x27;, &#x27;SHA&#x27;, &#x27;RFC&#x27;, &#x27;ECMA&#x27;, &#x27;HTTP&#x27;, &#x27;ES&#x27;, &#x27;TLS&#x27;, &#x27;SSL&#x27;, &#x27;X&#x27;, &#x27;UTC&#x27;, &#x27;GMT&#x27;]);
+const CONFIG_FILE = /(^|\/)(\.github\/(workflows|actions)\/|\.gitlab-ci\.yml$|\.circleci\/|Jenkinsfile$|azure-pipelines\.yml$|\.buildkite\/|\.eslintrc|eslint\.config\.|\.prettierrc|prettier\.config\.|tsconfig[\w.-]*\.json$|\.nvmrc$|\.node-version$|\.tool-versions$|renovate\.json5?$|\.github\/dependabot\.yml$|Dockerfile|\.dockerignore$|\.editorconfig$|jest\.config\.|vitest\.config\.|\.npmrc$|\.yarnrc|babel\.config\.|\.babelrc|\.husky\/|\.lintstagedrc|commitlint\.config\.|\.gitignore$|CODEOWNERS$)/;
+const GENERIC = new Set([&#x27;update readme&#x27;, &#x27;initial commit&#x27;, &#x27;wip&#x27;, &#x27;update&#x27;, &#x27;fix&#x27;, &#x27;fix typo&#x27;, &#x27;typo&#x27;, &#x27;cleanup&#x27;, &#x27;merge&#x27;, &#x27;tests&#x27;, &#x27;lint&#x27;, &#x27;format&#x27;, &#x27;update changelog&#x27;, &#x27;docs&#x27;, &#x27;fix tests&#x27;, &#x27;fix build&#x27;, &#x27;fix lint&#x27;]);
+// Source languages by file extension. Anything but js/ts makes the workspace polyglot for tool fit.
+const LANG = [
+  [&#x27;js/ts&#x27;, /\.(m?[jt]sx?|cjs|cts|vue|svelte)$/],
+  [&#x27;jvm&#x27;, /\.(java|kts?|groovy|gradle)$/], [&#x27;scala&#x27;, /\.(scala|sc)$/], [&#x27;clojure&#x27;, /\.(clj|cljs|cljc|edn)$/],
+  [&#x27;dotnet&#x27;, /\.(cs|csx|fs|fsi|fsx|vb)$/],
+  [&#x27;c/c++&#x27;, /\.(c|cc|cpp|cxx|c\+\+|h|hh|hpp|hxx|h\+\+|ipp|inl)$/], [&#x27;objective-c&#x27;, /\.(m|mm)$/],
+  [&#x27;go&#x27;, /\.go$/], [&#x27;rust&#x27;, /\.rs$/], [&#x27;zig&#x27;, /\.zig$/], [&#x27;swift&#x27;, /\.swift$/], [&#x27;dart&#x27;, /\.dart$/],
+  [&#x27;python&#x27;, /\.(py|pyi|pyx)$/], [&#x27;ruby&#x27;, /\.(rb|rake)$/], [&#x27;php&#x27;, /\.php$/], [&#x27;perl&#x27;, /\.(pl|pm)$/], [&#x27;lua&#x27;, /\.lua$/],
+  [&#x27;elixir/erlang&#x27;, /\.(ex|exs|erl|hrl)$/], [&#x27;haskell&#x27;, /\.(hs|lhs)$/], [&#x27;ocaml&#x27;, /\.(ml|mli)$/],
+];
+const DAY = 86_400_000;
+// Dated snapshot of the monorepo.tools/compare matrix. Ratings are computed from it alone.
+export const MONOREPO_TOOLS = JSON.parse(fs.readFileSync(new URL(&#x27;./monorepo-tools.json&#x27;, import.meta.url), &#x27;utf8&#x27;));
+
+// Every tool on monorepo.tools, rated 0–10 by the share of compared features the page marks &quot;natively supported&quot;.
+// Partial marks (&quot;implement your own&quot;, &quot;community provided&quot;) are counted, not scored. A tool the page marks
+// &quot;not supported&quot; for polyglot is not a fit when the repos contain more than JS/TS. Nothing else is inferred.
+export function toolOptions(langNames, buildTools, data = MONOREPO_TOOLS) {
+  const polyglotIdx = data.features.findIndex((f) =&gt; f.key === &#x27;polyglot&#x27;);
+  const otherLangs = langNames.filter((l) =&gt; l !== &#x27;js/ts&#x27;);
+  const count = (marks) =&gt; Object.fromEntries(Object.keys(data.source.legend).map((k) =&gt; [k, marks.filter((m) =&gt; m === k).length]));
+  return data.tools.map((t) =&gt; {
+    const counts = count(t.marks);
+    const categories = data.categories.map((c) =&gt; {
+      const marks = t.marks.filter((_, i) =&gt; data.features[i].category === c);
+      return { category: c, native: marks.filter((m) =&gt; m === &#x27;native&#x27;).length, total: marks.length };
+    });
+    const fit = !(otherLangs.length &amp;&amp; t.marks[polyglotIdx] === &#x27;none&#x27;);
+    return {
+      key: t.key, name: t.name, by: t.by, description: t.description, repo: t.repo,
+      rating: Math.round((counts.native / t.marks.length) * 100) / 10,
+      counts, total: t.marks.length, categories,
+      gaps: data.features.filter((_, i) =&gt; t.marks[i] === &#x27;none&#x27;).map((f) =&gt; f.label),
+      fit, fitReason: fit ? null : `monorepo.tools marks polyglot support &quot;${data.source.legend.none}&quot;; the repos also contain ${otherLangs.join(&#x27;, &#x27;)}`,
+      alreadyUsed: buildTools.has(t.detect),
+      independent: t.independent ?? null,
+    };
+  }).sort((x, y) =&gt; (y.fit - x.fit) || (y.rating - x.rating) || x.name.localeCompare(y.name));
+}
+
+// The polyrepo costs monorepo.tools lists, kept only where this report measured evidence for them.
+export function whyMigrate(ev, data = MONOREPO_TOOLS) {
+  const evidence = {
+    &#x27;code-sharing&#x27;: [[ev.bumps, &#x27;internal dependency bumps&#x27;], [ev.releases, &#x27;internal releases consumed by sibling repos&#x27;]],
+    duplication: [[ev.duplicatedFixes, &#x27;duplicated-fix bugs&#x27;]],
+    &#x27;cross-repo-changes&#x27;: [[ev.coordinated, &#x27;coordinated cross-repo changes&#x27;], [ev.crossRepoFixes, &#x27;cross-repo-fix bugs&#x27;]],
+    conventions: [[ev.repeatedTooling, &#x27;repeated tooling/dependency changes&#x27;], [ev.skew, &#x27;internal packages with version skew today&#x27;]],
+  };
+  return data.reasons.map((r) =&gt; ({ ...r, evidence: evidence[r.key].filter(([n]) =&gt; n &gt; 0).map(([n, what]) =&gt; `${what}: ${n}`) }))
+    .filter((r) =&gt; r.evidence.length);
+}
+
+const git = (repo, args) =&gt; execFileSync(&#x27;git&#x27;, [&#x27;-C&#x27;, repo, ...args], { encoding: &#x27;utf8&#x27;, maxBuffer: 1 &lt;&lt; 30, stdio: [&#x27;ignore&#x27;, &#x27;pipe&#x27;, &#x27;pipe&#x27;] });
+// For lookups that may legitimately miss (a file at a revision, a repo probe). History collection uses
+// collect(), which records failures as data problems instead of returning empty history.
+const tryGit = (repo, args) =&gt; { try { return git(repo, args); } catch { return &#x27;&#x27;; } };
+function collect(repo, args, problems, label) {
+  try { return git(repo, args); } catch (err) {
+    problems.push(`${label}: git ${args[0]} failed (${String(err.stderr || err.message).trim().split(&#x27;\n&#x27;)[0]}); this repo&#x27;s results are incomplete`);
+    return &#x27;&#x27;;
+  }
+}
+const tryJson = (s) =&gt; { try { return JSON.parse(s); } catch { return null; } };
+const round = (n, d = 1) =&gt; Math.round(n * 10 ** d) / 10 ** d;
+const days = (a, b) =&gt; (Date.parse(b) - Date.parse(a)) / DAY;
+
+export function minVersion(range) {
+  if (typeof range !== &#x27;string&#x27;) return null;
+  const m = range.replace(/^workspace:/, &#x27;&#x27;).match(/(\d+)\.(\d+|x|\*)(?:\.(\d+|x|\*))?/);
+  if (!m) return null;
+  const n = (v) =&gt; (v === undefined || v === &#x27;x&#x27; || v === &#x27;*&#x27; ? 0 : Number(v));
+  return [Number(m[1]), n(m[2]), n(m[3])];
+}
+export function cmpVersion(a, b) {
+  for (let i = 0; i &lt; 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+const vstr = (v) =&gt; (v ? v.join(&#x27;.&#x27;) : &#x27;?&#x27;);
+
+export function normalizeSubject(s) {
+  return s.replace(TICKET, &#x27; &#x27;).toLowerCase()
+    .replace(/^\s*revert\s+&quot;?/, &#x27;&#x27;)
+    .replace(/^[a-z]+(\([^)]*\))?!?:\s*/, &#x27;&#x27;)
+    .replace(/\(?#\d+\)?/g, &#x27; &#x27;).replace(/\b[0-9a-f]{7,40}\b/g, &#x27; &#x27;)
+    .replace(/[^a-z0-9@/.\s-]+/g, &#x27; &#x27;).replace(/\s+/g, &#x27; &#x27;).trim();
+}
+export function similarity(a, b) {
+  const ta = new Set(a.split(&#x27; &#x27;).filter(Boolean));
+  const tb = new Set(b.split(&#x27; &#x27;).filter(Boolean));
+  if (ta.size &lt; 3 || tb.size &lt; 3) return 0;
+  let inter = 0;
+  for (const t of ta) if (tb.has(t)) inter++;
+  return inter / (ta.size + tb.size - inter);
+}
+export function ticketsOf(text) {
+  const out = new Set();
+  for (const m of text.matchAll(TICKET)) if (!TICKET_STOP.has(m[1])) out.add(`${m[1]}-${m[2]}`);
+  for (const m of text.matchAll(GH_REF)) out.add(`${m[1].toLowerCase()}#${m[2]}`);
+  return [...out];
+}
+export const isBot = (c) =&gt; BOT.test(c.authorName) || BOT.test(c.authorEmail);
+export const isFixSubject = (subject) =&gt; {
+  if (DEPS_CHORE.test(subject)) return false;
+  const pre = subject.match(FIX_PREFIX);
+  if (pre) return !/^(deps|deps-dev|dependencies|release)$/i.test(pre[3] ?? &#x27;&#x27;);
+  // Another conventional type (docs:, chore:, test:, build:…) wins over the word &quot;fix&quot; in its description.
+  if (/^[a-z]+(\([^)]*\))?!?:/i.test(subject)) return false;
+  return FIX_WORD.test(subject) &amp;&amp; !/\btypos?\b/i.test(subject);
+};
+
+// ---------- per-repo collection ----------
+
+function inventory(repo) {
+  const files = tryGit(repo, [&#x27;ls-tree&#x27;, &#x27;-r&#x27;, &#x27;--name-only&#x27;, &#x27;HEAD&#x27;]).split(&#x27;\n&#x27;).filter(Boolean);
+  const pkgFiles = files.filter((f) =&gt; /(^|\/)package\.json$/.test(f) &amp;&amp; !/(^|\/)node_modules\//.test(f));
+  const packages = [];
+  for (const file of pkgFiles) {
+    const pkg = tryJson(tryGit(repo, [&#x27;show&#x27;, `HEAD:${file}`]));
+    if (!pkg || typeof pkg !== &#x27;object&#x27;) continue;
+    const deps = { ...pkg.peerDependencies, ...pkg.optionalDependencies, ...pkg.devDependencies, ...pkg.dependencies };
+    packages.push({ file, name: pkg.name ?? null, version: pkg.version ?? null, private: pkg.private === true, deps });
+  }
+  const languages = {};
+  for (const f of files) {
+    if (/(^|\/)(node_modules|vendor|dist|build)\//.test(f)) continue;
+    const lang = LANG.find(([, re]) =&gt; re.test(f));
+    if (lang) languages[lang[0]] = (languages[lang[0]] ?? 0) + 1;
+  }
+  const has = (f) =&gt; files.includes(f);
+  const packageManager = has(&#x27;pnpm-lock.yaml&#x27;) ? &#x27;pnpm&#x27; : has(&#x27;yarn.lock&#x27;) ? &#x27;yarn&#x27; : has(&#x27;bun.lockb&#x27;) || has(&#x27;bun.lock&#x27;) ? &#x27;bun&#x27; : has(&#x27;package-lock.json&#x27;) ? &#x27;npm&#x27; : null;
+  const buildTools = [
+    has(&#x27;nx.json&#x27;) &amp;&amp; &#x27;nx&#x27;, has(&#x27;turbo.json&#x27;) &amp;&amp; &#x27;turbo&#x27;, has(&#x27;lerna.json&#x27;) &amp;&amp; &#x27;lerna&#x27;,
+    (has(&#x27;MODULE.bazel&#x27;) || has(&#x27;WORKSPACE&#x27;) || has(&#x27;WORKSPACE.bazel&#x27;)) &amp;&amp; &#x27;bazel&#x27;,
+    (has(&#x27;build.gradle&#x27;) || has(&#x27;build.gradle.kts&#x27;) || has(&#x27;settings.gradle&#x27;) || has(&#x27;settings.gradle.kts&#x27;)) &amp;&amp; &#x27;gradle&#x27;, has(&#x27;pom.xml&#x27;) &amp;&amp; &#x27;maven&#x27;,
+    has(&#x27;go.mod&#x27;) &amp;&amp; &#x27;go&#x27;, has(&#x27;Cargo.toml&#x27;) &amp;&amp; &#x27;cargo&#x27;,
+    files.some((f) =&gt; /^lage\.config\.[cm]?js$/.test(f)) &amp;&amp; &#x27;lage&#x27;, files.some((f) =&gt; /^\.moon\/workspace\.ya?ml$/.test(f)) &amp;&amp; &#x27;moon&#x27;,
+    has(&#x27;pants.toml&#x27;) &amp;&amp; &#x27;pants&#x27;, has(&#x27;rush.json&#x27;) &amp;&amp; &#x27;rush&#x27;,
+  ].filter(Boolean);
+  const ci = files.filter((f) =&gt; /^\.github\/workflows\/.+\.ya?ml$|^\.gitlab-ci\.yml$|^\.circleci\/config\.yml$|^Jenkinsfile$|^azure-pipelines\.yml$/.test(f));
+  const nodeVersion = has(&#x27;.nvmrc&#x27;) ? tryGit(repo, [&#x27;show&#x27;, &#x27;HEAD:.nvmrc&#x27;]).trim() : null;
+  return { files: files.length, packages, languages, packageManager, buildTools, ci, nodeVersion };
+}
+
+function commits(repo, since, until, problems, label) {
+  const out = collect(repo, [&#x27;log&#x27;, `--since=${since}`, `--until=${until}`, &#x27;--no-merges&#x27;, &#x27;--format=%x1e%H%x1f%aI%x1f%an%x1f%ae%x1f%s%x1f%b%x1f&#x27;, &#x27;--name-only&#x27;], problems, label);
+  const list = [];
+  for (const rec of out.split(&#x27;\x1e&#x27;)) {
+    if (!rec.trim()) continue;
+    const [sha, date, authorName, authorEmail, subject, body, rest = &#x27;&#x27;] = rec.split(&#x27;\x1f&#x27;);
+    list.push({ sha, date, authorName, authorEmail, subject, body: body.trim(), files: rest.split(&#x27;\n&#x27;).map((s) =&gt; s.trim()).filter(Boolean) });
+  }
+  return list;
+}
+
+// Parse package.json diffs (zero context) into per-commit dependency and version changes.
+function manifestChanges(repo, since, until, problems, label) {
+  const out = collect(repo, [&#x27;log&#x27;, `--since=${since}`, `--until=${until}`, &#x27;--no-merges&#x27;, &#x27;--format=%x1e%H&#x27;, &#x27;-p&#x27;, &#x27;-U0&#x27;, &#x27;--no-color&#x27;, &#x27;--no-ext-diff&#x27;, &#x27;--&#x27;, &#x27;:(glob)**/package.json&#x27;], problems, label);
+  const bySha = new Map();
+  for (const rec of out.split(&#x27;\x1e&#x27;)) {
+    if (!rec.trim()) continue;
+    const lines = rec.split(&#x27;\n&#x27;);
+    const sha = lines[0].trim();
+    const files = new Map();
+    let file = null;
+    for (const line of lines.slice(1)) {
+      let m;
+      if ((m = line.match(/^\+\+\+ b\/(.+)$/))) { file = m[1]; continue; }
+      if ((m = line.match(/^--- a\/(.+)$/))) { file = m[1]; continue; }
+      if (line.startsWith(&#x27;+++&#x27;) || line.startsWith(&#x27;---&#x27;) || !file) continue;
+      if (!(m = line.match(/^([-+])\s*&quot;([^&quot;]+)&quot;\s*:\s*&quot;([^&quot;]*)&quot;/))) continue;
+      if (!files.has(file)) files.set(file, { removed: new Map(), added: new Map() });
+      files.get(file)[m[1] === &#x27;-&#x27; ? &#x27;removed&#x27; : &#x27;added&#x27;].set(m[2], m[3]);
+    }
+    bySha.set(sha, files);
+  }
+  return bySha;
+}
+
+function tags(repo, problems, label) {
+  return collect(repo, [&#x27;for-each-ref&#x27;, &#x27;refs/tags&#x27;, &#x27;--format=%(refname:short)%09%(creatordate:iso-strict)&#x27;], problems, label)
+    .split(&#x27;\n&#x27;).filter(Boolean).map((l) =&gt; { const [name, date] = l.split(&#x27;\t&#x27;); return { name, date }; });
+}
+
+// ---------- analysis ----------
+
+export function analyze(config) {
+  const a = { ...DEFAULT_ASSUMPTIONS, ...config.assumptions };
+  const rates = { developerHourly: 100, ciPerMinute: 0.008, currency: &#x27;USD&#x27;, ...config.rates };
+  const now = config.now ?? new Date().toISOString();
+  const since = config.since ?? new Date(Date.parse(now) - 365 * DAY).toISOString().slice(0, 10);
+  const windowDays = Math.max(1, days(new Date(since).toISOString(), now));
+  const exclude = new Set(config.overrides?.excludeCommits ?? []);
+  const scopes = config.internalScopes ?? [];
+  const problems = [];
+
+  const repos = config.repos.map((r) =&gt; {
+    const p = typeof r === &#x27;string&#x27; ? { path: r } : r;
+    const abs = path.resolve(config.baseDir ?? &#x27;.&#x27;, p.path);
+    const name = p.name ?? path.basename(abs).replace(/\.git$/, &#x27;&#x27;);
+    if (!tryGit(abs, [&#x27;rev-parse&#x27;, &#x27;--git-dir&#x27;])) { problems.push(`${name}: not a git repository (${abs})`); return null; }
+    if (tryGit(abs, [&#x27;rev-parse&#x27;, &#x27;--is-shallow-repository&#x27;]).trim() === &#x27;true&#x27;) problems.push(`${name}: shallow clone; history before the shallow boundary is missing`);
+    if (!tryGit(abs, [&#x27;rev-parse&#x27;, &#x27;--verify&#x27;, &#x27;--quiet&#x27;, &#x27;HEAD&#x27;])) { problems.push(`${name}: HEAD has no commits (${abs})`); return null; }
+    // HEAD inventory is intentionally current state; history is bounded to [since, now].
+    const inv = inventory(abs);
+    const list = commits(abs, since, now, problems, name).filter((c) =&gt; !exclude.has(c.sha));
+    for (const c of list) c.repo = name;
+    return { name, path: abs, github: p.github ?? null, inv, commits: list, manifests: manifestChanges(abs, since, now, problems, name), tags: tags(abs, problems, name) };
+  }).filter(Boolean);
+
+  // Internal packages: published by an analysed repo, or matching a configured scope.
+  const producerOf = new Map();
+  for (const r of repos) for (const p of r.inv.packages) if (p.name) producerOf.set(p.name, r.name);
+  const isInternal = (name) =&gt; producerOf.has(name) || scopes.some((s) =&gt; name.startsWith(s));
+
+  // Releases of internal packages: version-field changes + tags.
+  const releases = new Map(); // pkg -&gt; [{version:[..], date, repo, sha}]
+  const addRelease = (pkg, version, date, repo, sha) =&gt; {
+    const v = minVersion(version);
+    if (!v || !isInternal(pkg)) return;
+    if (!releases.has(pkg)) releases.set(pkg, []);
+    const list = releases.get(pkg);
+    const prev = list.find((x) =&gt; cmpVersion(x.version, v) === 0);
+    if (prev) { if (date &lt; prev.date) Object.assign(prev, { date, sha, repo }); } else list.push({ version: v, date, repo, sha });
+  };
+  const commitBySha = new Map();
+  for (const r of repos) for (const c of r.commits) commitBySha.set(`${r.name}:${c.sha}`, c);
+
+  // Per-commit internal bumps.
+  const bumps = [];
+  const releaseCommits = [];
+  for (const r of repos) {
+    const fileToName = new Map(r.inv.packages.map((p) =&gt; [p.file, p.name]));
+    for (const [sha, files] of r.manifests) {
+      const c = commitBySha.get(`${r.name}:${sha}`);
+      if (!c) continue;
+      for (const [file, { removed, added }] of files) {
+        if (removed.has(&#x27;version&#x27;) &amp;&amp; added.has(&#x27;version&#x27;)) {
+          let name = fileToName.get(file) ?? added.get(&#x27;name&#x27;);
+          if (!name) name = tryJson(tryGit(r.path, [&#x27;show&#x27;, `${sha}:${file}`]))?.name;
+          if (name &amp;&amp; isInternal(name)) {
+            addRelease(name, added.get(&#x27;version&#x27;), c.date, r.name, sha);
+            releaseCommits.push({ repo: r.name, sha, date: c.date, pkg: name, version: added.get(&#x27;version&#x27;) });
+          }
+        }
+        for (const [dep, to] of added) {
+          // Skip self-references (a playground or docs package depending on its own repo&#x27;s package).
+          if (dep === &#x27;version&#x27; || dep === &#x27;name&#x27; || !isInternal(dep) || !removed.has(dep) || producerOf.get(dep) === r.name) continue;
+          const from = removed.get(dep);
+          const vf = minVersion(from), vt = minVersion(to);
+          if (!vf || !vt || from === to) continue;
+          const direction = cmpVersion(vt, vf) &gt; 0 ? &#x27;up&#x27; : cmpVersion(vt, vf) &lt; 0 ? &#x27;down&#x27; : &#x27;range&#x27;;
+          if (direction === &#x27;range&#x27;) continue;
+          bumps.push({ repo: r.name, sha, date: c.date, file, pkg: dep, from, to, direction, bot: isBot(c), subject: c.subject });
+        }
+      }
+    }
+    for (const t of r.tags) {
+      const m = t.name.match(/^(?:(.+)@)?v?(\d+\.\d+\.\d+)$/);
+      if (!m) continue;
+      const publics = r.inv.packages.filter((p) =&gt; p.name &amp;&amp; !p.private);
+      const pkg = m[1] ?? (publics.length === 1 ? publics[0].name : null);
+      if (pkg &amp;&amp; t.date &gt;= since &amp;&amp; t.date &lt;= now) addRelease(pkg, m[2], t.date, r.name, null);
+    }
+  }
+  // Collapse bumps: one per (repo, sha, pkg) — a commit touching several manifests counts once.
+  const bumpKey = new Map();
+  for (const b of bumps) { const k = `${b.repo}:${b.sha}:${b.pkg}`; if (!bumpKey.has(k)) bumpKey.set(k, b); }
+  const uniqueBumps = [...bumpKey.values()].sort((x, y) =&gt; x.date.localeCompare(y.date));
+  const bumpCommitKeys = new Set(uniqueBumps.map((b) =&gt; `${b.repo}:${b.sha}`));
+  const releaseDate = (pkg, v) =&gt; releases.get(pkg)?.find((x) =&gt; cmpVersion(x.version, v) === 0)?.date ?? null;
+  for (const b of uniqueBumps) {
+    const rd = b.direction === &#x27;up&#x27; ? releaseDate(b.pkg, minVersion(b.to)) : null;
+    b.lagDays = rd &amp;&amp; b.date &gt;= rd ? round(days(rd, b.date)) : null;
+  }
+
+  // Consumers: which analysed repos depend (at HEAD) on which internal packages.
+  const consumers = [];
+  for (const r of repos) {
+    const seen = new Set();
+    for (const p of r.inv.packages) for (const [dep, range] of Object.entries(p.deps)) {
+      if (!isInternal(dep) || producerOf.get(dep) === r.name || seen.has(dep)) continue;
+      seen.add(dep);
+      consumers.push({ repo: r.name, pkg: dep, range, producer: producerOf.get(dep) ?? null, file: p.file });
+    }
+  }
+  const consumedPkgs = new Set(consumers.map((c) =&gt; c.pkg));
+  // Packages also consumed outside the analysed repos keep their releases in a monorepo, so those are not costed.
+  const isPublic = (pkg) =&gt; config.publicPackages === true || (Array.isArray(config.publicPackages) &amp;&amp; config.publicPackages.includes(pkg));
+  const consumedReleases = releaseCommits.filter((x) =&gt; consumedPkgs.has(x.pkg) &amp;&amp; !isPublic(x.pkg));
+  // Dedupe release commits per (repo, sha).
+  const relSeen = new Set();
+  const releaseEvents = consumedReleases.filter((x) =&gt; { const k = `${x.repo}:${x.sha}:${x.pkg}`; if (relSeen.has(k)) return false; relSeen.add(k); return true; });
+
+  // Drift at HEAD.
+  const latestVersion = (pkg) =&gt; {
+    const fromReleases = releases.get(pkg)?.map((x) =&gt; x.version) ?? [];
+    const head = repos.flatMap((r) =&gt; r.inv.packages).filter((p) =&gt; p.name === pkg).map((p) =&gt; minVersion(p.version)).filter(Boolean);
+    return [...fromReleases, ...head].sort(cmpVersion).at(-1) ?? null;
+  };
+  const drift = consumers.map((c) =&gt; {
+    const cur = minVersion(c.range), latest = latestVersion(c.pkg);
+    if (!cur || !latest || /^workspace:|^(file|link|portal):/.test(c.range)) return null;
+    return { ...c, current: vstr(cur), latest: vstr(latest), majorsBehind: latest[0] - cur[0], behind: cmpVersion(latest, cur) &gt; 0 };
+  }).filter(Boolean);
+  const skew = [];
+  for (const pkg of consumedPkgs) {
+    const majors = new Map();
+    for (const d of drift.filter((x) =&gt; x.pkg === pkg)) {
+      const maj = d.current.split(&#x27;.&#x27;)[0];
+      if (!majors.has(maj)) majors.set(maj, []);
+      majors.get(maj).push(d.repo);
+    }
+    if (majors.size &gt; 1) skew.push({ pkg, majors: Object.fromEntries(majors) });
+  }
+
+  // ---------- bugs and duplicated work ----------
+  const all = repos.flatMap((r) =&gt; r.commits).sort((x, y) =&gt; x.date.localeCompare(y.date));
+  const used = new Set();
+  const key = (c) =&gt; `${c.repo}:${c.sha}`;
+  const ev = (c) =&gt; ({ repo: c.repo, sha: c.sha.slice(0, 10), date: c.date.slice(0, 10), subject: c.subject });
+  const bugs = [];
+
+  // 1. dependency-regression (high): downgrade of an internal dependency, or revert of a bump commit.
+  for (const c of all) {
+    const downs = uniqueBumps.filter((b) =&gt; b.repo === c.repo &amp;&amp; b.sha === c.sha &amp;&amp; b.direction === &#x27;down&#x27;);
+    const rev = c.subject.match(/^Revert &quot;(.+)&quot;$/);
+    const revertsBump = rev &amp;&amp; all.some((o) =&gt; o.repo === c.repo &amp;&amp; o.subject === rev[1] &amp;&amp; bumpCommitKeys.has(key(o)) &amp;&amp; o.date &lt;= c.date);
+    if (!downs.length &amp;&amp; !revertsBump) continue;
+    used.add(key(c));
+    bugs.push({
+      category: &#x27;dependency-regression&#x27;, confidence: &#x27;high&#x27;, repos: [c.repo],
+      title: downs.length ? `${c.repo} rolled back ${downs.map((d) =&gt; `${d.pkg} ${d.from} → ${d.to}`).join(&#x27;, &#x27;)}` : `${c.repo} reverted an internal dependency bump`,
+      why: &#x27;An internal release broke a consumer after it shipped. In a monorepo the producer change runs the consumer\&#x27;s tests before merge.&#x27;,
+      commits: [ev(c)],
+    });
+  }
+
+  // 2. Groups: the same change in several repos (shared ticket, or near-identical subject).
+  const candidates = all.filter((c) =&gt; !used.has(key(c)) &amp;&amp; !bumpCommitKeys.has(key(c)) &amp;&amp; !RELEASE.test(c.subject));
+  const parent = new Map(candidates.map((c) =&gt; [key(c), key(c)]));
+  const find = (k) =&gt; { while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k); } return k; };
+  const union = (x, y) =&gt; parent.set(find(x), find(y));
+  const linkedBy = new Map();
+  const byTicket = new Map();
+  for (const c of candidates) for (const t of ticketsOf(`${c.subject}\n${c.body}`)) {
+    if (!byTicket.has(t)) byTicket.set(t, []);
+    byTicket.get(t).push(c);
+  }
+  for (const [t, list] of byTicket) {
+    if (new Set(list.map((c) =&gt; c.repo)).size &lt; 2) continue;
+    for (const c of list.slice(1)) union(key(c), key(list[0]));
+    for (const c of list) { linkedBy.set(key(c), &#x27;ticket&#x27;); c.ticket ??= t; }
+  }
+  const norm = new Map(candidates.map((c) =&gt; [key(c), normalizeSubject(c.subject)]));
+  for (let i = 0; i &lt; candidates.length; i++) {
+    const ci = candidates[i];
+    const ni = norm.get(key(ci));
+    if (GENERIC.has(ni)) continue;
+    for (let j = i + 1; j &lt; candidates.length; j++) {
+      const cj = candidates[j];
+      if (days(ci.date, cj.date) &gt; a.groupWindowDays) break;
+      if (cj.repo === ci.repo) continue;
+      if (similarity(ni, norm.get(key(cj))) &gt;= a.similarity) {
+        union(key(ci), key(cj));
+        if (!linkedBy.has(key(ci))) linkedBy.set(key(ci), &#x27;similar&#x27;);
+        if (!linkedBy.has(key(cj))) linkedBy.set(key(cj), &#x27;similar&#x27;);
+      }
+    }
+  }
+  const groupsMap = new Map();
+  for (const c of candidates) {
+    if (!linkedBy.has(key(c))) continue;
+    const root = find(key(c));
+    if (!groupsMap.has(root)) groupsMap.set(root, []);
+    groupsMap.get(root).push(c);
+  }
+  const coordinated = [], duplicatedTooling = [];
+  for (const list of groupsMap.values()) {
+    const groupRepos = [...new Set(list.map((c) =&gt; c.repo))];
+    if (groupRepos.length &lt; 2) continue;
+    // Groups spanning more than the window are usually unrelated commits sharing a long-lived ticket.
+    if (days(list[0].date, list.at(-1).date) &gt; a.groupWindowDays * 2) continue;
+    for (const c of list) used.add(key(c));
+    const via = list.some((c) =&gt; linkedBy.get(key(c)) === &#x27;ticket&#x27;) ? &#x27;ticket&#x27; : &#x27;similar&#x27;;
+    const ticket = list.find((c) =&gt; c.ticket)?.ticket ?? null;
+    const commitsEv = list.map(ev);
+    // A group is a bug only when fix commits land in at least two repos; one fix plus related work is coordination.
+    const fixes = list.filter((c) =&gt; isFixSubject(c.subject));
+    const isFix = new Set(fixes.map((c) =&gt; c.repo)).size &gt;= 2;
+    const configOnly = list.every((c) =&gt; (c.files.length &amp;&amp; c.files.every((f) =&gt; CONFIG_FILE.test(f))) || DEPS_CHORE.test(c.subject));
+    const title = ticket &amp;&amp; !list[0].subject.includes(ticket) ? `${ticket}: ${list[0].subject}` : list[0].subject;
+    if (isFix) {
+      const first = normalizeSubject(fixes[0].subject);
+      const similarRepos = new Set(fixes.filter((c) =&gt; similarity(normalizeSubject(c.subject), first) &gt;= a.similarity).map((c) =&gt; c.repo));
+      const dup = similarRepos.size &gt;= 2;
+      bugs.push(dup
+        ? { category: &#x27;duplicated-fix&#x27;, confidence: &#x27;medium&#x27;, repos: groupRepos, title, why: `The same fix was applied in ${groupRepos.length} repos: duplicated code, or a shared contract that has to be fixed everywhere.`, commits: commitsEv, copies: groupRepos.length }
+        : { category: &#x27;cross-repo-fix&#x27;, confidence: &#x27;medium&#x27;, repos: groupRepos, title, why: `One bug needed coordinated fixes in ${groupRepos.length} repos (linked by ${ticket ?? &#x27;subject&#x27;}); the contract between them lives in no single repo.`, commits: commitsEv });
+    } else if (configOnly) {
+      duplicatedTooling.push({ repos: groupRepos, title, commits: commitsEv, copies: groupRepos.length, bot: list.every(isBot) });
+    } else {
+      coordinated.push({ repos: groupRepos, title, via, ticket, commits: commitsEv });
+    }
+  }
+
+  // 3. Single-commit fixes linked to an internal bump.
+  for (const c of all) {
+    if (used.has(key(c)) || !isFixSubject(c.subject) &amp;&amp; !(FIX_WORD.test(c.body) &amp;&amp; !DEPS_CHORE.test(c.subject))) continue;
+    const ownUps = uniqueBumps.filter((b) =&gt; b.repo === c.repo &amp;&amp; b.sha === c.sha &amp;&amp; b.direction === &#x27;up&#x27;);
+    if (ownUps.length) {
+      used.add(key(c));
+      bugs.push({
+        category: &#x27;fix-propagation&#x27;, confidence: &#x27;medium&#x27;, repos: [c.repo, ...new Set(ownUps.map((b) =&gt; producerOf.get(b.pkg)).filter(Boolean))],
+        title: `${c.subject}`, why: `The fix reached ${c.repo} only after a release of ${ownUps.map((b) =&gt; b.pkg).join(&#x27;, &#x27;)} and a version bump.`,
+        commits: [ev(c)],
+      });
+      continue;
+    }
+    if (bumpCommitKeys.has(key(c))) continue;
+    const prior = uniqueBumps.filter((b) =&gt; b.repo === c.repo &amp;&amp; b.direction === &#x27;up&#x27; &amp;&amp; b.date &lt;= c.date &amp;&amp; days(b.date, c.date) &lt;= a.bumpFixWindowDays);
+    if (!prior.length) continue;
+    const text = `${c.subject}\n${c.body}`.toLowerCase();
+    const mentions = prior.find((b) =&gt; text.includes(b.pkg.toLowerCase()) || (b.pkg.split(&#x27;/&#x27;).pop().length &gt;= 4 &amp;&amp; new RegExp(`\\b${b.pkg.split(&#x27;/&#x27;).pop().replace(/[.*+?^${}()|[\]\\]/g, &#x27;\\$&amp;&#x27;)}\\b`, &#x27;i&#x27;).test(text)));
+    const lastMajor = prior.findLast((b) =&gt; minVersion(b.to)[0] &gt; minVersion(b.from)[0]);
+    const confidence = mentions || COMPAT.test(text) ? &#x27;medium&#x27; : lastMajor &amp;&amp; days(lastMajor.date, c.date) &lt;= 2 ? &#x27;low&#x27; : null;
+    if (!confidence) continue;
+    used.add(key(c));
+    const b = mentions ?? (confidence === &#x27;low&#x27; ? lastMajor : prior.at(-1));
+    bugs.push({
+      category: &#x27;post-bump-fix&#x27;, confidence, repos: [c.repo, producerOf.get(b.pkg)].filter(Boolean),
+      title: c.subject, why: `Fix landed ${round(days(b.date, c.date))} days after ${c.repo} bumped ${b.pkg} ${b.from} → ${b.to}${mentions ? &#x27; and names that package&#x27; : COMPAT.test(text) ? &#x27; and describes a compatibility break&#x27; : &#x27;&#x27;}.`,
+      commits: [{ ...ev(commitBySha.get(`${b.repo}:${b.sha}`)), evidenceOnly: true }, ev(c)],
+    });
+  }
+
+  // ---------- cost model ----------
+  const perRepoCi = {};
+  for (const r of repos) {
+    const ci = config.ci?.[r.name];
+    const landed = r.commits.length || 1;
+    perRepoCi[r.name] = ci &amp;&amp; Number.isFinite(ci.totalMinutes) &amp;&amp; ci.totalMinutes &gt;= 0
+      ? { minutesPerCommit: ci.totalMinutes / Math.max(ci.commits ?? landed, 1), source: &#x27;measured&#x27;, runs: ci.runs ?? null, totalMinutes: ci.totalMinutes }
+      : { minutesPerCommit: a.ciMinutesPerCommit, source: &#x27;assumed&#x27; };
+  }
+  const ciMin = (repo, n = 1) =&gt; n * (perRepoCi[repo]?.minutesPerCommit ?? a.ciMinutesPerCommit);
+  const conf = { low: [&#x27;high&#x27;], expected: [&#x27;high&#x27;, &#x27;medium&#x27;], high: [&#x27;high&#x27;, &#x27;medium&#x27;, &#x27;low&#x27;] };
+  // scope: null = every analysed repo (the tax); a Set = only repos that would move (what a migration recovers).
+  const inScope = (scope, repo) =&gt; !scope || scope.has(repo);
+  const scopeGroup = (scope, g) =&gt; {
+    const commits = g.commits.filter((c) =&gt; inScope(scope, c.repo));
+    const repos = [...new Set(commits.map((c) =&gt; c.repo))];
+    return repos.length &gt;= 2 ? { ...g, commits, repos, copies: repos.length } : null;
+  };
+  const lines = (scenario, scope = null) =&gt; {
+    const out = [];
+    const coordinatedS = coordinated.map((g) =&gt; scopeGroup(scope, g)).filter(Boolean);
+    const toolingS = duplicatedTooling.map((g) =&gt; scopeGroup(scope, g)).filter(Boolean);
+    // A bump that is itself counted as a fix-propagation bug is costed once, as the bug.
+    const ownBug = new Set(bugs.filter((b) =&gt; b.category === &#x27;fix-propagation&#x27;).flatMap((b) =&gt; b.commits.map((c) =&gt; `${c.repo}:${c.sha}`)));
+    const costedBumps = uniqueBumps.filter((b) =&gt; b.direction === &#x27;up&#x27; &amp;&amp; !ownBug.has(`${b.repo}:${b.sha.slice(0, 10)}`)
+      &amp;&amp; inScope(scope, b.repo) &amp;&amp; (!scope || scope.has(producerOf.get(b.pkg))));
+    const humanBumps = costedBumps.filter((b) =&gt; !b.bot);
+    const botBumps = costedBumps.filter((b) =&gt; b.bot);
+    const bumpCommitSet = (list) =&gt; [...new Set(list.map((b) =&gt; `${b.repo}:${b.sha}`))].map((k) =&gt; k.split(&#x27;:&#x27;)[0]);
+    out.push({ key: &#x27;bumps&#x27;, label: &#x27;Internal dependency bumps&#x27;, count: humanBumps.length + botBumps.length,
+      hours: humanBumps.length * a.bumpHumanHours + botBumps.length * a.bumpBotHours,
+      ciMinutes: bumpCommitSet(costedBumps).reduce((s, repo) =&gt; s + ciMin(repo), 0) });
+    const rel = releaseEvents.filter((x) =&gt; inScope(scope, x.repo));
+    // One CI run per release commit, even when it versions several packages.
+    const relCommits = [...new Map(rel.map((x) =&gt; [`${x.repo}:${x.sha}`, x.repo])).values()];
+    out.push({ key: &#x27;releases&#x27;, label: &#x27;Internal releases consumed by sibling repos&#x27;, count: rel.length,
+      hours: rel.length * a.releaseHours, ciMinutes: relCommits.reduce((s, repo) =&gt; s + ciMin(repo), 0) });
+    out.push({ key: &#x27;coordination&#x27;, label: &#x27;Changes coordinated across repos&#x27;, count: coordinatedS.length,
+      hours: coordinatedS.reduce((s, g) =&gt; s + (g.repos.length - 1) * a.coordinationHoursPerExtraRepo, 0),
+      ciMinutes: coordinatedS.reduce((s, g) =&gt; s + g.commits.filter((c) =&gt; c.repo !== g.commits[0].repo).reduce((t, c) =&gt; t + ciMin(c.repo), 0), 0) });
+    out.push({ key: &#x27;duplicatedTooling&#x27;, label: &#x27;Same tooling/dependency maintenance repeated per repo&#x27;, count: toolingS.length,
+      hours: toolingS.reduce((s, g) =&gt; s + (g.copies - 1) * (g.bot ? a.bumpBotHours : a.duplicateChangeHoursPerCopy), 0),
+      ciMinutes: toolingS.reduce((s, g) =&gt; s + g.commits.filter((c) =&gt; c.repo !== g.commits[0].repo).reduce((t, c) =&gt; t + ciMin(c.repo), 0), 0) });
+    for (const cat of [&#x27;dependency-regression&#x27;, &#x27;post-bump-fix&#x27;, &#x27;fix-propagation&#x27;, &#x27;duplicated-fix&#x27;, &#x27;cross-repo-fix&#x27;]) {
+      const list = bugs.filter((b) =&gt; b.category === cat &amp;&amp; conf[scenario].includes(b.confidence) &amp;&amp; (!scope || b.repos.every((x) =&gt; scope.has(x))));
+      out.push({ key: cat, label: `Bugs: ${cat}`, count: list.length,
+        hours: list.reduce((s, b) =&gt; s + a.bugHours + (b.copies ? (b.copies - 1) * a.duplicateChangeHoursPerCopy : 0), 0),
+        ciMinutes: list.reduce((s, b) =&gt; s + b.commits.filter((c) =&gt; !c.evidenceOnly).reduce((t, c) =&gt; t + ciMin(c.repo), 0), 0) });
+    }
+    const yearly = 365 / windowDays;
+    for (const l of out) {
+      l.cost = l.hours * rates.developerHourly + l.ciMinutes * rates.ciPerMinute;
+      l.savingsShare = SAVINGS[l.key];
+      l.annualCost = l.cost * yearly;
+      l.annualSavings = l.annualCost * l.savingsShare;
+    }
+    const sum = (f) =&gt; out.reduce((s, l) =&gt; s + l[f], 0);
+    return {
+      lines: out.map((l) =&gt; ({ ...l, hours: round(l.hours), ciMinutes: Math.round(l.ciMinutes), cost: Math.round(l.cost), annualCost: Math.round(l.annualCost), annualSavings: Math.round(l.annualSavings) })),
+      totals: { hours: round(sum(&#x27;hours&#x27;)), ciMinutes: Math.round(sum(&#x27;ciMinutes&#x27;)), cost: Math.round(sum(&#x27;cost&#x27;)), annualCost: Math.round(sum(&#x27;annualCost&#x27;)), annualSavings: Math.round(sum(&#x27;annualSavings&#x27;)),
+        devCost: Math.round(sum(&#x27;hours&#x27;) * rates.developerHourly), ciCost: Math.round(sum(&#x27;ciMinutes&#x27;) * rates.ciPerMinute) },
+    };
+  };
+
+  // ---------- migration facts ----------
+  const edges = new Map();
+  const edge = (x, y) =&gt; { const k = [x, y].sort().join(&#x27; ↔ &#x27;); if (!edges.has(k)) edges.set(k, { repos: [x, y].sort(), dependencies: 0, bumps: 0, sharedChanges: 0, sharedTooling: 0, bugs: 0 }); return edges.get(k); };
+  for (const c of consumers) if (c.producer) edge(c.repo, c.producer).dependencies++;
+  for (const b of uniqueBumps) { const p = producerOf.get(b.pkg); if (p &amp;&amp; p !== b.repo) edge(b.repo, p).bumps++; }
+  const pairs = (rs) =&gt; rs.flatMap((x, i) =&gt; rs.slice(i + 1).map((y) =&gt; [x, y]));
+  for (const g of coordinated) for (const [x, y] of pairs(g.repos)) edge(x, y).sharedChanges++;
+  // Repeated tooling is a cost, but every repo has tooling: it is shown, not used for coupling.
+  for (const g of duplicatedTooling) for (const [x, y] of pairs(g.repos)) edge(x, y).sharedTooling++;
+  for (const b of bugs) for (const [x, y] of pairs([...new Set(b.repos)])) edge(x, y).bugs++;
+  const edgeList = [...edges.values()].filter((e) =&gt; e.dependencies + e.bumps + e.sharedChanges + e.bugs &gt; 0).map((e) =&gt; ({ ...e, weight: e.dependencies * 2 + e.bumps + e.sharedChanges + e.bugs * 3 })).sort((x, y) =&gt; y.weight - x.weight);
+  // Clusters: tooling-only links do not justify a migration on their own.
+  const cp = new Map(repos.map((r) =&gt; [r.name, r.name]));
+  const cf = (k) =&gt; { while (cp.get(k) !== k) k = cp.get(k); return k; };
+  for (const e of edgeList) if (e.dependencies || e.bumps || e.bugs || e.sharedChanges &gt;= 2) cp.set(cf(e.repos[0]), cf(e.repos[1]));
+  const clusterMap = new Map();
+  for (const r of repos) { const k = cf(r.name); if (!clusterMap.has(k)) clusterMap.set(k, []); clusterMap.get(k).push(r.name); }
+  const clusters = [...clusterMap.values()].map((members) =&gt; ({
+    repos: members.sort(), weight: edgeList.filter((e) =&gt; members.includes(e.repos[0]) &amp;&amp; members.includes(e.repos[1])).reduce((s, e) =&gt; s + e.weight, 0),
+  })).sort((x, y) =&gt; y.weight - x.weight || y.repos.length - x.repos.length);
+  const isolated = clusters.filter((c) =&gt; c.repos.length === 1).map((c) =&gt; c.repos[0]);
+
+  const migrateRepos = repos.filter((r) =&gt; !isolated.includes(r.name) || repos.length === 1);
+  const migrateSet = new Set(migrateRepos.map((r) =&gt; r.name));
+  // Cost covers every analysed repo; savings and payback only the repos that would move.
+  const scenarios = {};
+  for (const k of [&#x27;low&#x27;, &#x27;expected&#x27;, &#x27;high&#x27;]) {
+    const full = lines(k), scoped = lines(k, migrateSet);
+    full.lines.forEach((l, i) =&gt; { l.annualSavings = scoped.lines[i].annualSavings; });
+    full.totals.annualSavings = scoped.totals.annualSavings;
+    scenarios[k] = full;
+  }
+
+  // External dependency conflicts (different majors across the repos that would move) — alignment before one lockfile.
+  const ext = new Map();
+  for (const r of migrateRepos) for (const p of r.inv.packages) for (const [dep, range] of Object.entries(p.deps)) {
+    if (isInternal(dep)) continue;
+    const v = minVersion(range);
+    if (!v) continue;
+    if (!ext.has(dep)) ext.set(dep, new Map());
+    const m = ext.get(dep);
+    if (!m.has(v[0])) m.set(v[0], new Set());
+    m.get(v[0]).add(r.name);
+  }
+  const conflicts = [...ext].filter(([, m]) =&gt; m.size &gt; 1)
+    .map(([dep, m]) =&gt; ({ dep, majors: Object.fromEntries([...m].map(([k, s]) =&gt; [k, [...s].sort()])), repos: new Set([...m.values()].flatMap((s) =&gt; [...s])).size }))
+    .sort((x, y) =&gt; y.repos - x.repos || x.dep.localeCompare(y.dep));
+
+  const langs = {};
+  for (const r of repos) for (const [l, n] of Object.entries(r.inv.languages)) langs[l] = (langs[l] ?? 0) + n;
+  const langNames = Object.keys(langs).sort((x, y) =&gt; langs[y] - langs[x]);
+  const tools = new Set(repos.flatMap((r) =&gt; r.inv.buildTools));
+  const recommendedTool = langNames.length === 0 ? &#x27;unknown&#x27;
+    : langNames.every((l) =&gt; l === &#x27;js/ts&#x27;) ? (tools.has(&#x27;nx&#x27;) ? &#x27;Nx (already used) on pnpm workspaces&#x27; : tools.has(&#x27;turbo&#x27;) ? &#x27;Turborepo (already used) on pnpm workspaces&#x27; : &#x27;pnpm workspaces + Nx or Turborepo&#x27;)
+      : langNames.every((l) =&gt; l === &#x27;jvm&#x27;) ? &#x27;Gradle composite build, or Bazel for very large graphs&#x27;
+        : tools.has(&#x27;bazel&#x27;) ? &#x27;Bazel (already used)&#x27; : &#x27;Nx (polyglot plugins) or Bazel&#x27;;
+
+  const options = toolOptions(langNames, tools);
+  const reasons = whyMigrate({
+    bumps: uniqueBumps.length, releases: releaseEvents.length, coordinated: coordinated.length, repeatedTooling: duplicatedTooling.length,
+    skew: skew.length, duplicatedFixes: bugs.filter((b) =&gt; b.category === &#x27;duplicated-fix&#x27;).length,
+    crossRepoFixes: bugs.filter((b) =&gt; b.category === &#x27;cross-repo-fix&#x27;).length,
+  });
+
+  const migrationDays = migrateRepos.length * a.migrationDaysPerRepo + conflicts.length * a.migrationDaysPerConflict;
+  const migrationCost = Math.round(migrationDays * 8 * rates.developerHourly);
+  const payback = (s) =&gt; {
+    const monthly = s.totals.annualSavings / 12 - a.monorepoToolingMonthly;
+    return monthly &gt; 0 ? round(migrationCost / monthly) : null;
+  };
+
+  return {
+    version: 1,
+    generatedAt: now,
+    window: { since, until: now.slice(0, 10), days: Math.round(windowDays) },
+    rates, assumptions: a, problems, publicPackages: config.publicPackages ?? [],
+    repos: repos.map((r) =&gt; ({
+      name: r.name, github: r.github, commits: r.commits.length,
+      packages: r.inv.packages.filter((p) =&gt; p.name).map((p) =&gt; ({ name: p.name, version: p.version, private: p.private })),
+      languages: r.inv.languages, packageManager: r.inv.packageManager, buildTools: r.inv.buildTools, ciFiles: r.inv.ci, nodeVersion: r.inv.nodeVersion, ci: perRepoCi[r.name],
+    })),
+    internal: {
+      packages: [...producerOf].filter(([n]) =&gt; consumedPkgs.has(n)).map(([pkg, repo]) =&gt; ({ pkg, repo, consumers: consumers.filter((c) =&gt; c.pkg === pkg).map((c) =&gt; c.repo) })),
+      bumps: uniqueBumps.map(({ subject, ...b }) =&gt; ({ ...b, sha: b.sha.slice(0, 10), date: b.date.slice(0, 10) })),
+      releases: releaseEvents.map((x) =&gt; ({ ...x, sha: x.sha.slice(0, 10), date: x.date.slice(0, 10) })),
+      medianBumpLagDays: median(uniqueBumps.map((b) =&gt; b.lagDays).filter((x) =&gt; x !== null)),
+      drift: drift.filter((d) =&gt; d.behind), skew,
+    },
+    bugs: bugs.map((b, i) =&gt; ({ id: `B${i + 1}`, ...b })),
+    coordinated, duplicatedTooling,
+    cost: scenarios,
+    migration: {
+      recommendedTool, languages: langs,
+      toolOptions: options, whyMigrate: reasons,
+      toolSource: { urls: MONOREPO_TOOLS.source.urls, retrieved: MONOREPO_TOOLS.source.retrieved, publisher: MONOREPO_TOOLS.source.publisher, legend: MONOREPO_TOOLS.source.legend, independent: MONOREPO_TOOLS.independent },
+      clusters, isolated, coupling: edgeList.filter((e) =&gt; e.weight &gt; 0), externalConflicts: conflicts,
+      oneTime: { days: round(migrationDays), cost: migrationCost, repos: migrateRepos.map((r) =&gt; r.name) },
+      paybackMonths: { low: payback(scenarios.low), expected: payback(scenarios.expected), high: payback(scenarios.high) },
+    },
+  };
+}
+
+export function toolOptionsMarkdown(m) {
+  const src = m.toolSource;
+  const cats = m.toolOptions[0].categories.map((c) =&gt; c.category);
+  const out = [&#x27;### Tool options&#x27;, &#x27;&#x27;,
+    `Every tool compared on [monorepo.tools/compare](${src.urls[1]}) (snapshot ${src.retrieved}). The rating and every column up to &quot;${src.legend.none}&quot; come from monorepo.tools, which is published by Nx; the last column is from independent sources and is not scored.`, &#x27;&#x27;,
+    `| Tool | monorepo.tools rating /10 | ${cats.join(&#x27; | &#x27;)} | ${src.legend.implement} | ${src.legend.community} | ${src.legend.none} | Fit | Already used | Independent signals (not scored) |`,
+    `|---|---:|${cats.map(() =&gt; &#x27;---:&#x27;).join(&#x27;|&#x27;)}|---:|---:|---:|---|---|---|`];
+  for (const t of m.toolOptions) {
+    out.push(`| [${t.name}](${t.repo}) | ${t.rating.toFixed(1)} | ${t.categories.map((c) =&gt; `${c.native}/${c.total}`).join(&#x27; | &#x27;)} | ${t.counts.implement} | ${t.counts.community} | ${t.counts.none} | ${t.fit ? &#x27;yes&#x27; : `no: ${t.fitReason}`} | ${t.alreadyUsed ? &#x27;yes&#x27; : &#x27;—&#x27;} | ${independentSignals(t.independent) ?? &#x27;—&#x27;} |`);
+  }
+  out.push(&#x27;&#x27;, &#x27;**Sources**&#x27;, &#x27;&#x27;);
+  for (const x of toolSources(src, m.toolOptions[0].total)) out.push(`- [${x.name}](${x.url}) (${x.publisher}, retrieved ${x.retrieved}; **${x.role}**). ${x.metric}. Covers: ${x.covers}.`);
+  return out;
+}
+
+function median(xs) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((x, y) =&gt; x - y);
+  const m = Math.floor(s.length / 2);
+  return round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
+}
+
+// ---------- rendering ----------
+
+export function renderMarkdown(r) {
+  const cur = r.rates.currency === &#x27;USD&#x27; ? &#x27;$&#x27; : `${r.rates.currency} `;
+  const money = (n) =&gt; `${cur}${Math.round(n).toLocaleString(&#x27;en-US&#x27;)}`;
+  const e = r.cost.expected;
+  const md = [];
+  md.push(&#x27;# Polyrepo Tax Report&#x27;, &#x27;&#x27;);
+  md.push(`**Repos:** ${r.repos.length} · **Window:** ${r.window.since} → ${r.window.until} (${r.window.days} days) · **Rates:** ${money(r.rates.developerHourly)}/dev-hour, ${cur}${r.rates.ciPerMinute}/CI-minute`, &#x27;&#x27;);
+  md.push(`**Polyrepo tax in this window (expected):** ${money(e.totals.cost)} — ${e.totals.hours} developer hours (${money(e.totals.devCost)}) + ${e.totals.ciMinutes.toLocaleString(&#x27;en-US&#x27;)} CI minutes (${money(e.totals.ciCost)})`, &#x27;&#x27;);
+  md.push(`**Annualized:** ${money(r.cost.low.totals.annualCost)} – ${money(r.cost.high.totals.annualCost)} (expected ${money(e.totals.annualCost)}); a monorepo would recover about ${money(e.totals.annualSavings)}/year.`, &#x27;&#x27;);
+  const pb = r.migration.paybackMonths;
+  md.push(`**Migration:** ~${r.migration.oneTime.days} dev-days (${money(r.migration.oneTime.cost)}) for ${r.migration.oneTime.repos.length} repos → payback ${pb.expected === null ? &#x27;not reached&#x27; : `~${pb.expected} months`} (range ${pb.high ?? &#x27;—&#x27;}–${pb.low ?? &#x27;never&#x27;}).`, &#x27;&#x27;);
+  const bugCount = (s) =&gt; r.bugs.filter((b) =&gt; s.includes(b.confidence)).length;
+  md.push(`**Polyrepo-attributable bugs:** ${bugCount([&#x27;high&#x27;])} high-confidence · ${bugCount([&#x27;medium&#x27;])} medium · ${bugCount([&#x27;low&#x27;])} low`, &#x27;&#x27;);
+  if (r.problems.length) md.push(&#x27;&gt; **Data problems:** &#x27; + r.problems.join(&#x27;; &#x27;), &#x27;&#x27;);
+  md.push(&#x27;These are estimates from git history, not invoices. Every count links to commits below; every rate and assumption is listed at the end and can be overridden.&#x27;, &#x27;&#x27;);
+
+  md.push(&#x27;## Where the time goes (expected scenario)&#x27;, &#x27;&#x27;);
+  md.push(&#x27;| Cost driver | Events | Dev hours | CI minutes | Cost (window) | Annualized | Monorepo removes |&#x27;, &#x27;|---|---:|---:|---:|---:|---:|---:|&#x27;);
+  for (const l of e.lines) md.push(`| ${l.label} | ${l.count} | ${l.hours} | ${l.ciMinutes.toLocaleString(&#x27;en-US&#x27;)} | ${money(l.cost)} | ${money(l.annualCost)} | ${Math.round(l.savingsShare * 100)}% |`);
+  md.push(`| **Total** | | **${e.totals.hours}** | **${e.totals.ciMinutes.toLocaleString(&#x27;en-US&#x27;)}** | **${money(e.totals.cost)}** | **${money(e.totals.annualCost)}** | **${money(e.totals.annualSavings)}/yr** |`, &#x27;&#x27;);
+  md.push(&#x27;| Scenario | Counts | Window cost | Annualized | Annual savings | Payback |&#x27;, &#x27;|---|---|---:|---:|---:|---:|&#x27;);
+  for (const [k, label] of [[&#x27;low&#x27;, &#x27;high-confidence bugs only&#x27;], [&#x27;expected&#x27;, &#x27;high + medium&#x27;], [&#x27;high&#x27;, &#x27;high + medium + low&#x27;]]) {
+    const s = r.cost[k];
+    md.push(`| ${k} | ${label} | ${money(s.totals.cost)} | ${money(s.totals.annualCost)} | ${money(s.totals.annualSavings)} | ${pb[k] === null ? &#x27;—&#x27; : `${pb[k]} mo`} |`);
+  }
+  md.push(&#x27;&#x27;);
+
+  md.push(&#x27;## Bugs attributable to repo boundaries&#x27;, &#x27;&#x27;);
+  if (!r.bugs.length) md.push(&#x27;None found in this window.&#x27;, &#x27;&#x27;);
+  for (const conf of [&#x27;high&#x27;, &#x27;medium&#x27;, &#x27;low&#x27;]) {
+    const list = r.bugs.filter((b) =&gt; b.confidence === conf);
+    if (!list.length) continue;
+    md.push(`### ${conf[0].toUpperCase()}${conf.slice(1)} confidence (${list.length})`, &#x27;&#x27;);
+    for (const b of list) {
+      md.push(`- **${b.id} · \`${b.category}\`** — ${b.title} _(${[...new Set(b.repos)].join(&#x27;, &#x27;)})_`);
+      md.push(`  - ${b.why}`);
+      for (const c of b.commits) md.push(`  - \`${c.repo}@${c.sha}\` ${c.date} — ${c.subject}`);
+    }
+    md.push(&#x27;&#x27;);
+  }
+
+  md.push(&#x27;## Internal dependency churn&#x27;, &#x27;&#x27;);
+  const ib = r.internal;
+  const ups = ib.bumps.filter((b) =&gt; b.direction === &#x27;up&#x27;);
+  md.push(`- **${ups.length}** internal bump commits (${ups.filter((b) =&gt; b.bot).length} by bots, ${ups.filter((b) =&gt; !b.bot).length} by people); **${ib.bumps.filter((b) =&gt; b.direction === &#x27;down&#x27;).length}** downgrade(s).`);
+  md.push(`- **${ib.releases.length}** internal releases existed to move code between repos${r.publicPackages?.length || r.publicPackages === true ? &#x27; (releases of packages marked public are not counted)&#x27; : &#x27;&#x27;}.`);
+  md.push(`- Median lag from release to consumer bump: **${ib.medianBumpLagDays ?? &#x27;n/a&#x27;}** days.`);
+  if (ib.drift.length) md.push(`- **${ib.drift.length}** consumer(s) behind the latest internal version today; ${ib.drift.filter((d) =&gt; d.majorsBehind &gt; 0).length} at least a major version behind.`);
+  md.push(&#x27;&#x27;);
+  if (ib.packages.length) {
+    md.push(&#x27;| Internal package | Producer | Consumers | Bumps | Releases |&#x27;, &#x27;|---|---|---|---:|---:|&#x27;);
+    for (const p of ib.packages) md.push(`| \`${p.pkg}\` | ${p.repo} | ${p.consumers.join(&#x27;, &#x27;)} | ${ups.filter((b) =&gt; b.pkg === p.pkg).length} | ${ib.releases.filter((x) =&gt; x.pkg === p.pkg).length} |`);
+    md.push(&#x27;&#x27;);
+  }
+  if (ib.skew.length) {
+    md.push(&#x27;**Version skew today** (the same internal package at different majors):&#x27;, &#x27;&#x27;);
+    for (const s of ib.skew) md.push(`- \`${s.pkg}\`: ${Object.entries(s.majors).map(([m, rs]) =&gt; `v${m} in ${rs.join(&#x27;, &#x27;)}`).join(&#x27; · &#x27;)}`);
+    md.push(&#x27;&#x27;);
+  }
+
+  if (r.coordinated.length || r.duplicatedTooling.length) {
+    md.push(&#x27;## Duplicated and coordinated work&#x27;, &#x27;&#x27;);
+    for (const g of r.coordinated.slice(0, 15)) md.push(`- **Coordinated change** (${g.repos.join(&#x27;, &#x27;)}): ${g.title} — ${g.commits.map((c) =&gt; `\`${c.repo}@${c.sha}\``).join(&#x27;, &#x27;)}`);
+    for (const g of r.duplicatedTooling.slice(0, 15)) md.push(`- **Repeated maintenance** ×${g.copies}${g.bot ? &#x27; (bot)&#x27; : &#x27;&#x27;}: ${g.title} — ${g.commits.map((c) =&gt; `\`${c.repo}@${c.sha}\``).join(&#x27;, &#x27;)}`);
+    const more = Math.max(0, r.coordinated.length - 15) + Math.max(0, r.duplicatedTooling.length - 15);
+    if (more) md.push(`- …and ${more} more in the JSON report.`);
+    md.push(&#x27;&#x27;);
+  }
+
+  const m = r.migration;
+  md.push(&#x27;## Migration plan inputs&#x27;, &#x27;&#x27;);
+  md.push(`**Recommended tooling:** ${m.recommendedTool} (languages by file count: ${Object.entries(m.languages).map(([l, n]) =&gt; `${l} ${n}`).join(&#x27;, &#x27;) || &#x27;none detected&#x27;})`, &#x27;&#x27;);
+  if (m.whyMigrate?.length) {
+    md.push(&#x27;### Why migrate&#x27;, &#x27;&#x27;, &#x27;The polyrepo costs [monorepo.tools](https://monorepo.tools/) lists, shown only where this report measured them:&#x27;, &#x27;&#x27;);
+    for (const w of m.whyMigrate) md.push(`- **${w.polyrepo}** → ${w.monorepo}. Measured: ${w.evidence.join(&#x27;, &#x27;)}.`);
+    md.push(&#x27;&#x27;);
+  }
+  if (m.toolOptions?.length) md.push(...toolOptionsMarkdown(m), &#x27;&#x27;);
+  md.push(&#x27;**Clusters** (repos that change together; migrate the heaviest first):&#x27;, &#x27;&#x27;);
+  m.clusters.filter((c) =&gt; c.repos.length &gt; 1).forEach((c, i) =&gt; md.push(`${i + 1}. ${c.repos.join(&#x27;, &#x27;)} — coupling weight ${c.weight}`));
+  if (m.isolated.length) md.push(&#x27;&#x27;, `**No measured coupling — keep separate unless there is another reason:** ${m.isolated.join(&#x27;, &#x27;)}`);
+  md.push(&#x27;&#x27;);
+  if (m.coupling.length) {
+    md.push(&#x27;| Repo pair | Internal deps | Bumps | Coordinated changes | Bugs | Weight | Repeated tooling (not weighted) |&#x27;, &#x27;|---|---:|---:|---:|---:|---:|---:|&#x27;);
+    for (const c of m.coupling.slice(0, 20)) md.push(`| ${c.repos.join(&#x27; ↔ &#x27;)} | ${c.dependencies} | ${c.bumps} | ${c.sharedChanges} | ${c.bugs} | ${c.weight} | ${c.sharedTooling} |`);
+    md.push(&#x27;&#x27;);
+  }
+  if (m.externalConflicts.length) {
+    md.push(`**External dependencies to align before sharing one lockfile** (${m.externalConflicts.length}):`, &#x27;&#x27;);
+    for (const c of m.externalConflicts.slice(0, 15)) md.push(`- \`${c.dep}\`: ${Object.entries(c.majors).map(([v, rs]) =&gt; `v${v} (${rs.join(&#x27;, &#x27;)})`).join(&#x27; · &#x27;)}`);
+    if (m.externalConflicts.length &gt; 15) md.push(`- …and ${m.externalConflicts.length - 15} more in the JSON report.`);
+    md.push(&#x27;&#x27;);
+  }
+
+  md.push(&#x27;## Assumptions&#x27;, &#x27;&#x27;);
+  md.push(&#x27;| Assumption | Value |&#x27;, &#x27;|---|---|&#x27;);
+  for (const [k, v] of Object.entries(r.assumptions)) md.push(`| \`${k}\` | ${v} |`);
+  md.push(`| \`developerHourly\` | ${money(r.rates.developerHourly)} |`, `| \`ciPerMinute\` | ${cur}${r.rates.ciPerMinute} |`, &#x27;&#x27;);
+  md.push(&#x27;| Repo | Commits | CI minutes/commit | CI source |&#x27;, &#x27;|---|---:|---:|---|&#x27;);
+  for (const repo of r.repos) md.push(`| ${repo.name} | ${repo.commits} | ${round(repo.ci.minutesPerCommit)} | ${repo.ci.source} |`);
+  md.push(&#x27;&#x27;);
+  return md.join(&#x27;\n&#x27;);
+}
+
+// ---------- CLI ----------
+
+function parseArgs(argv) {
+  const opts = { repos: [], internalScopes: [] };
+  for (let i = 0; i &lt; argv.length; i++) {
+    const a = argv[i];
+    const next = () =&gt; argv[++i];
+    if (a === &#x27;--config&#x27;) opts.config = next();
+    else if (a === &#x27;--out&#x27;) opts.out = next();
+    else if (a === &#x27;--since&#x27;) opts.since = next();
+    else if (a === &#x27;--scope&#x27;) opts.internalScopes.push(next());
+    else if (a === &#x27;--rate&#x27;) opts.rate = Number(next());
+    else if (a === &#x27;--ci-rate&#x27;) opts.ciRate = Number(next());
+    else if (a === &#x27;--ci&#x27;) opts.ci = next();
+    else if (a === &#x27;--overrides&#x27;) opts.overrides = next();
+    else if (a === &#x27;--now&#x27;) opts.now = next();
+    else if (a === &#x27;--public&#x27;) (opts.publicPackages ??= []).push(next());
+    else if (a.startsWith(&#x27;--&#x27;)) throw new Error(`unknown option ${a}`);
+    else opts.repos.push(a);
+  }
+  return opts;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    const opts = parseArgs(process.argv.slice(2));
+    let config = { repos: [], internalScopes: [] };
+    if (opts.config) {
+      config = JSON.parse(fs.readFileSync(opts.config, &#x27;utf8&#x27;));
+      config.baseDir = path.dirname(path.resolve(opts.config));
+    }
+    if (opts.repos.length) config.repos = [...(config.repos ?? []), ...opts.repos];
+    if (opts.internalScopes.length) config.internalScopes = [...(config.internalScopes ?? []), ...opts.internalScopes];
+    if (opts.since) config.since = opts.since;
+    if (opts.now) config.now = opts.now;
+    if (opts.publicPackages) config.publicPackages = opts.publicPackages.includes(&#x27;*&#x27;) ? true : [...(Array.isArray(config.publicPackages) ? config.publicPackages : []), ...opts.publicPackages];
+    config.rates = { ...config.rates };
+    if (opts.rate) config.rates.developerHourly = opts.rate;
+    if (opts.ciRate) config.rates.ciPerMinute = opts.ciRate;
+    const ciPath = opts.ci ?? (typeof config.ci === &#x27;string&#x27; ? path.resolve(config.baseDir ?? &#x27;.&#x27;, config.ci) : null);
+    if (ciPath) config.ci = JSON.parse(fs.readFileSync(ciPath, &#x27;utf8&#x27;));
+    const ovPath = opts.overrides ?? (typeof config.overrides === &#x27;string&#x27; ? path.resolve(config.baseDir ?? &#x27;.&#x27;, config.overrides) : null);
+    if (ovPath) config.overrides = JSON.parse(fs.readFileSync(ovPath, &#x27;utf8&#x27;));
+    if (!config.repos?.length) throw new Error(&#x27;no repositories given (pass paths or --config)&#x27;);
+    const report = analyze(config);
+    const out = path.resolve(opts.out ?? path.join(os.tmpdir(), &#x27;polyrepo-tax-reports&#x27;));
+    fs.mkdirSync(out, { recursive: true });
+    fs.writeFileSync(path.join(out, &#x27;polyrepo-tax-report.json&#x27;), JSON.stringify(report, null, 2));
+    fs.writeFileSync(path.join(out, &#x27;polyrepo-tax-report.md&#x27;), renderMarkdown(report));
+    fs.writeFileSync(path.join(out, &#x27;polyrepo-tax-report.html&#x27;), renderHtml(report));
+    const e = report.cost.expected.totals;
+    console.log(`wrote ${path.join(out, &#x27;polyrepo-tax-report&#x27;)}.{md,json,html}`);
+    console.log(`expected: ${e.hours} dev hours + ${e.ciMinutes} CI minutes = ${report.rates.currency} ${e.cost} in ${report.window.days} days; ${report.bugs.length} candidate bugs`);
+    for (const p of report.problems) console.error(`WARN: ${p}`);
+  } catch (err) {
+    console.error(`polyrepo-tax: ${err.message}`);
+    process.exit(2);
+  }
+}
+FILE:scripts/fetch-ci.mjs
+#!/usr/bin/env node
+// Collects GitHub Actions minutes per repository for polyrepo-tax. Read-only: only `gh api` GET requests.
+// Usage: node fetch-ci.mjs --config polyrepo-tax.config.json [--since 2025-11-25] [--sample 30] [--out ci.json]
+//        node fetch-ci.mjs --repo name=owner/repo [--repo ...] --since 2025-11-25 --out ci.json
+// Total = wall-clock minutes of every completed run in the window. Runs fan out into parallel jobs that are
+// billed separately, so job minutes are sampled for up to --sample runs per repo and the total is scaled
+// by the sampled job/wall ratio.
+import { execFileSync } from &#x27;node:child_process&#x27;;
+import fs from &#x27;node:fs&#x27;;
+import path from &#x27;node:path&#x27;;
+import { fileURLToPath } from &#x27;node:url&#x27;;
+
+const gh = (args) =&gt; execFileSync(&#x27;gh&#x27;, [&#x27;api&#x27;, &#x27;-X&#x27;, &#x27;GET&#x27;, ...args], { encoding: &#x27;utf8&#x27;, maxBuffer: 1 &lt;&lt; 30, stdio: [&#x27;ignore&#x27;, &#x27;pipe&#x27;, &#x27;pipe&#x27;] });
+const minutes = (a, b) =&gt; Math.max(0, (Date.parse(b) - Date.parse(a)) / 60000);
+
+const LIMIT = 1000;
+const DAY = 86_400_000;
+const isoDay = (d) =&gt; d.toISOString().slice(0, 10);
+
+// The runs API returns at most 1000 results per filtered query, so start with one month at a time.
+export function monthRanges(since, until) {
+  const out = [];
+  let start = new Date(`${since}T00:00:00Z`);
+  const end = new Date(`${until}T00:00:00Z`);
+  while (start &lt; end) {
+    const next = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    const stop = next &lt; end ? next : end;
+    out.push(`${start.toISOString().slice(0, 10)}..${new Date(stop - 86_400_000).toISOString().slice(0, 10)}`);
+    start = stop;
+  }
+  return out;
+}
+
+// Splits a range (YYYY-MM-DD..YYYY-MM-DD, inclusive) until each piece is under the API&#x27;s result cap.
+// Throws when a single day still reaches the cap, so a partial total is never reported as measured.
+export function completeRanges(range, count) {
+  const total = count(range);
+  if (total &lt; LIMIT) return total ? [range] : [];
+  const [from, to] = range.split(&#x27;..&#x27;).map((d) =&gt; new Date(`${d}T00:00:00Z`));
+  const spanDays = Math.round((to - from) / DAY);
+  if (spanDays &lt; 1) throw new Error(`more than ${LIMIT - 1} runs on ${isoDay(from)}; cannot list them completely`);
+  const mid = new Date(from.getTime() + Math.floor(spanDays / 2) * DAY);
+  return [...completeRanges(`${isoDay(from)}..${isoDay(mid)}`, count), ...completeRanges(`${isoDay(new Date(mid.getTime() + DAY))}..${isoDay(to)}`, count)];
+}
+
+export function fetchRepo(slug, since, until, sample, api = gh) {
+  const runs = [];
+  const base = [`repos/${slug}/actions/runs`, &#x27;-f&#x27;, &#x27;status=completed&#x27;];
+  const count = (range) =&gt; Number(api([...base, &#x27;-f&#x27;, `created=${range}`, &#x27;-f&#x27;, &#x27;per_page=1&#x27;, &#x27;--jq&#x27;, &#x27;.total_count&#x27;]).trim());
+  for (const range of monthRanges(since, until).flatMap((r) =&gt; completeRanges(r, count))) {
+    const out = api([...base, &#x27;-f&#x27;, `created=${range}`, &#x27;-f&#x27;, &#x27;per_page=100&#x27;, &#x27;--paginate&#x27;,
+      &#x27;--jq&#x27;, &#x27;.workflow_runs[] | [.id, .run_started_at, .updated_at, .event, .name] | @tsv&#x27;]);
+    for (const line of out.split(&#x27;\n&#x27;).filter(Boolean)) {
+      const [id, started, updated, event, name] = line.split(&#x27;\t&#x27;);
+      runs.push({ id, wall: minutes(started, updated), event, name });
+    }
+  }
+  const wall = runs.reduce((s, r) =&gt; s + r.wall, 0);
+  let ratio = 1, sampled = 0;
+  if (sample &gt; 0 &amp;&amp; runs.length) {
+    const step = Math.max(1, Math.floor(runs.length / sample));
+    let w = 0, j = 0;
+    for (let i = 0; i &lt; runs.length &amp;&amp; sampled &lt; sample; i += step) {
+      try {
+        const jobs = api([`repos/${slug}/actions/runs/${runs[i].id}/jobs`, &#x27;-f&#x27;, &#x27;per_page=100&#x27;, &#x27;--paginate&#x27;, &#x27;--jq&#x27;, &#x27;.jobs[] | [.started_at, .completed_at] | @tsv&#x27;]);
+        const jm = jobs.split(&#x27;\n&#x27;).filter(Boolean).reduce((s, l) =&gt; { const [a, b] = l.split(&#x27;\t&#x27;); return b &amp;&amp; b !== &#x27;null&#x27; ? s + Math.max(1, Math.ceil(minutes(a, b))) : s; }, 0);
+        if (runs[i].wall &gt; 0) { w += runs[i].wall; j += jm; sampled++; }
+      } catch { /* skip runs whose jobs were deleted */ }
+    }
+    // Keep the measured ratio either way: below 1 when queue time inflates wall clock, above 1 for parallel jobs.
+    if (w &gt; 0) ratio = j / w;
+  }
+  const byWorkflow = {};
+  for (const r of runs) byWorkflow[r.name] = Math.round((byWorkflow[r.name] ?? 0) + r.wall * ratio);
+  return { runs: runs.length, wallMinutes: Math.round(wall), jobWallRatio: Math.round(ratio * 100) / 100, sampledRuns: sampled, totalMinutes: Math.round(wall * ratio), byWorkflow, since, until };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const argv = process.argv.slice(2);
+  const opt = (n) =&gt; { const i = argv.indexOf(n); return i &gt;= 0 ? argv[i + 1] : undefined; };
+  const repos = [];
+  const config = opt(&#x27;--config&#x27;) ? JSON.parse(fs.readFileSync(opt(&#x27;--config&#x27;), &#x27;utf8&#x27;)) : {};
+  for (const r of config.repos ?? []) {
+    if (typeof r === &#x27;object&#x27; &amp;&amp; r.github) repos.push({ name: r.name ?? path.basename(r.path).replace(/\.git$/, &#x27;&#x27;), slug: r.github });
+  }
+  argv.forEach((a, i) =&gt; { if (a === &#x27;--repo&#x27;) { const [name, slug] = argv[i + 1].split(&#x27;=&#x27;); repos.push({ name, slug: slug ?? name }); } });
+  const until = opt(&#x27;--until&#x27;) ?? new Date().toISOString().slice(0, 10);
+  const since = opt(&#x27;--since&#x27;) ?? config.since ?? new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+  const sample = Number(opt(&#x27;--sample&#x27;) ?? 30);
+  if (!repos.length) { console.error(&#x27;fetch-ci: no repos with a &quot;github&quot; slug (use --config or --repo name=owner/repo)&#x27;); process.exit(2); }
+  const result = {};
+  for (const r of repos) {
+    try {
+      result[r.name] = fetchRepo(r.slug, since, until, sample);
+      console.error(`${r.name}: ${result[r.name].runs} runs, ${result[r.name].totalMinutes} minutes (job/wall ×${result[r.name].jobWallRatio})`);
+    } catch (err) {
+      console.error(`WARN ${r.name}: ${String(err.stderr || err.message).trim().split(&#x27;\n&#x27;)[0]} — CI cost for this repo will be assumed`);
+    }
+  }
+  const out = opt(&#x27;--out&#x27;) ?? &#x27;ci.json&#x27;;
+  fs.writeFileSync(out, JSON.stringify(result, null, 2));
+  console.error(`wrote ${out}`);
+}
+FILE:scripts/monorepo-tools.json
+{
+  &quot;source&quot;: {
+    &quot;name&quot;: &quot;monorepo.tools&quot;,
+    &quot;urls&quot;: [
+      &quot;https://monorepo.tools/&quot;,
+      &quot;https://monorepo.tools/compare&quot;
+    ],
+    &quot;retrieved&quot;: &quot;2026-11-26&quot;,
+    &quot;publisher&quot;: &quot;Made by Nx; content \&quot;© 2026 Nx and Contributors\&quot;. The page says it tries to represent each tool objectively and welcomes pull requests for corrections.&quot;,
+    &quot;legend&quot;: {
+      &quot;native&quot;: &quot;natively supported&quot;,
+      &quot;implement&quot;: &quot;implement your own&quot;,
+      &quot;community&quot;: &quot;community provided&quot;,
+      &quot;none&quot;: &quot;not supported&quot;
+    }
+  },
+  &quot;reasons&quot;: [
+    {
+      &quot;key&quot;: &quot;code-sharing&quot;,
+      &quot;polyrepo&quot;: &quot;Cumbersome code sharing&quot;,
+      &quot;monorepo&quot;: &quot;Share code without the overhead of publishing versioned packages&quot;
+    },
+    {
+      &quot;key&quot;: &quot;duplication&quot;,
+      &quot;polyrepo&quot;: &quot;Significant code duplication&quot;,
+      &quot;monorepo&quot;: &quot;A single source of truth: fix once and every consumer gets the fix&quot;
+    },
+    {
+      &quot;key&quot;: &quot;cross-repo-changes&quot;,
+      &quot;polyrepo&quot;: &quot;Costly cross-repo changes&quot;,
+      &quot;monorepo&quot;: &quot;Atomic commits: a breaking change and its consumer fixes land in one PR&quot;
+    },
+    {
+      &quot;key&quot;: &quot;conventions&quot;,
+      &quot;polyrepo&quot;: &quot;Hard to enforce conventions (drift is the default)&quot;,
+      &quot;monorepo&quot;: &quot;Conventions live in one place and are enforceable at scale&quot;
+    }
+  ],
+  &quot;categories&quot;: [
+    &quot;Fast&quot;,
+    &quot;Understandable&quot;,
+    &quot;Manageable&quot;,
+    &quot;AI Support&quot;
+  ],
+  &quot;features&quot;: [
+    {
+      &quot;key&quot;: &quot;local-caching&quot;,
+      &quot;label&quot;: &quot;Local computation caching&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;local-orchestration&quot;,
+      &quot;label&quot;: &quot;Local task orchestration&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;distributed-caching&quot;,
+      &quot;label&quot;: &quot;Distributed computation caching&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;distributed-execution&quot;,
+      &quot;label&quot;: &quot;Distributed task execution&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;remote-execution&quot;,
+      &quot;label&quot;: &quot;Transparent remote execution&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;affected&quot;,
+      &quot;label&quot;: &quot;Detecting affected projects/packages&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;task-splitting&quot;,
+      &quot;label&quot;: &quot;Task splitting&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;deflaking&quot;,
+      &quot;label&quot;: &quot;Deflaking&quot;,
+      &quot;category&quot;: &quot;Fast&quot;
+    },
+    {
+      &quot;key&quot;: &quot;workspace-analysis&quot;,
+      &quot;label&quot;: &quot;Workspace analysis&quot;,
+      &quot;category&quot;: &quot;Understandable&quot;
+    },
+    {
+      &quot;key&quot;: &quot;graph-visualization&quot;,
+      &quot;label&quot;: &quot;Project graph visualization&quot;,
+      &quot;category&quot;: &quot;Understandable&quot;
+    },
+    {
+      &quot;key&quot;: &quot;code-sharing&quot;,
+      &quot;label&quot;: &quot;Source code sharing&quot;,
+      &quot;category&quot;: &quot;Manageable&quot;
+    },
+    {
+      &quot;key&quot;: &quot;polyglot&quot;,
+      &quot;label&quot;: &quot;Polyglot support&quot;,
+      &quot;category&quot;: &quot;Manageable&quot;
+    },
+    {
+      &quot;key&quot;: &quot;code-generation&quot;,
+      &quot;label&quot;: &quot;Code generation&quot;,
+      &quot;category&quot;: &quot;Manageable&quot;
+    },
+    {
+      &quot;key&quot;: &quot;constraints&quot;,
+      &quot;label&quot;: &quot;Project constraints and visibility&quot;,
+      &quot;category&quot;: &quot;Manageable&quot;
+    },
+    {
+      &quot;key&quot;: &quot;hermetic&quot;,
+      &quot;label&quot;: &quot;Hermetic builds&quot;,
+      &quot;category&quot;: &quot;Manageable&quot;
+    },
+    {
+      &quot;key&quot;: &quot;mcp-server&quot;,
+      &quot;label&quot;: &quot;MCP Server&quot;,
+      &quot;category&quot;: &quot;AI Support&quot;
+    },
+    {
+      &quot;key&quot;: &quot;ai-skills&quot;,
+      &quot;label&quot;: &quot;AI Skills&quot;,
+      &quot;category&quot;: &quot;AI Support&quot;
+    },
+    {
+      &quot;key&quot;: &quot;ai-workspace-analysis&quot;,
+      &quot;label&quot;: &quot;Workspace Analysis (AI)&quot;,
+      &quot;category&quot;: &quot;AI Support&quot;
+    },
+    {
+      &quot;key&quot;: &quot;ai-task-execution&quot;,
+      &quot;label&quot;: &quot;Task Execution via AI&quot;,
+      &quot;category&quot;: &quot;AI Support&quot;
+    },
+    {
+      &quot;key&quot;: &quot;agentic-ci&quot;,
+      &quot;label&quot;: &quot;Agentic CI&quot;,
+      &quot;category&quot;: &quot;AI Support&quot;
+    }
+  ],
+  &quot;tools&quot;: [
+    {
+      &quot;key&quot;: &quot;bazel&quot;,
+      &quot;name&quot;: &quot;Bazel&quot;,
+      &quot;by&quot;: &quot;Google&quot;,
+      &quot;description&quot;: &quot;A fast, scalable, multi-language and extensible build system.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/bazelbuild/bazel&quot;,
+      &quot;detect&quot;: &quot;bazel&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;community&quot;,
+        &quot;none&quot;,
+        &quot;community&quot;,
+        &quot;community&quot;,
+        &quot;none&quot;
+      ]
+    },
+    {
+      &quot;key&quot;: &quot;gradle&quot;,
+      &quot;name&quot;: &quot;Gradle&quot;,
+      &quot;by&quot;: &quot;Gradle, Inc&quot;,
+      &quot;description&quot;: &quot;A fast, flexible polyglot build system designed for multi-project builds.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/gradle/gradle&quot;,
+      &quot;detect&quot;: &quot;gradle&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;community&quot;,
+        &quot;community&quot;,
+        &quot;implement&quot;
+      ],
+      &quot;independent&quot;: {
+        &quot;radar&quot;: {
+          &quot;ring&quot;: &quot;Adopt&quot;,
+          &quot;edition&quot;: &quot;2013-05&quot;,
+          &quot;url&quot;: &quot;https://www.thoughtworks.com/radar/tools/gradle&quot;
+        }
+      }
+    },
+    {
+      &quot;key&quot;: &quot;lage&quot;,
+      &quot;name&quot;: &quot;Lage&quot;,
+      &quot;by&quot;: &quot;Microsoft&quot;,
+      &quot;description&quot;: &quot;Task runner in JS monorepos&quot;,
+      &quot;repo&quot;: &quot;https://github.com/microsoft/lage&quot;,
+      &quot;detect&quot;: &quot;lage&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;
+      ]
+    },
+    {
+      &quot;key&quot;: &quot;lerna&quot;,
+      &quot;name&quot;: &quot;Lerna&quot;,
+      &quot;by&quot;: &quot;maintained by the Nx team&quot;,
+      &quot;description&quot;: &quot;A tool for managing JavaScript projects with multiple packages.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/lerna/lerna&quot;,
+      &quot;detect&quot;: &quot;lerna&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;
+      ],
+      &quot;independent&quot;: {
+        &quot;stateOfJs2024&quot;: {
+          &quot;satisfaction&quot;: {
+            &quot;2021&quot;: 0.59,
+            &quot;2022&quot;: 0.47,
+            &quot;2023&quot;: 0.36,
+            &quot;2024&quot;: 0.33
+          },
+          &quot;usage&quot;: 0.21
+        },
+        &quot;stateOfJs2025&quot;: {
+          &quot;regularUse&quot;: 794
+        }
+      }
+    },
+    {
+      &quot;key&quot;: &quot;moon&quot;,
+      &quot;name&quot;: &quot;moon&quot;,
+      &quot;by&quot;: &quot;moonrepo&quot;,
+      &quot;description&quot;: &quot;A task runner and monorepo management tool for the web ecosystem.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/moonrepo/moon&quot;,
+      &quot;detect&quot;: &quot;moon&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;community&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;
+      ],
+      &quot;independent&quot;: {
+        &quot;stateOfJs2025&quot;: {
+          &quot;regularUse&quot;: 23,
+          &quot;writeIn&quot;: true
+        }
+      }
+    },
+    {
+      &quot;key&quot;: &quot;nx&quot;,
+      &quot;name&quot;: &quot;Nx&quot;,
+      &quot;by&quot;: &quot;Nx&quot;,
+      &quot;description&quot;: &quot;Nx optimizes your builds, scales your CI, and fixes failed PRs. Built for developers and AI agents.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/nrwl/nx&quot;,
+      &quot;detect&quot;: &quot;nx&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;
+      ],
+      &quot;independent&quot;: {
+        &quot;stateOfJs2024&quot;: {
+          &quot;satisfaction&quot;: {
+            &quot;2021&quot;: 0.84,
+            &quot;2022&quot;: 0.81,
+            &quot;2023&quot;: 0.75,
+            &quot;2024&quot;: 0.65
+          },
+          &quot;usage&quot;: 0.23
+        },
+        &quot;stateOfJs2025&quot;: {
+          &quot;regularUse&quot;: 1682
+        },
+        &quot;radar&quot;: {
+          &quot;ring&quot;: &quot;Trial&quot;,
+          &quot;edition&quot;: &quot;2021-10&quot;,
+          &quot;url&quot;: &quot;https://www.thoughtworks.com/radar/tools/nx&quot;
+        }
+      }
+    },
+    {
+      &quot;key&quot;: &quot;pants&quot;,
+      &quot;name&quot;: &quot;Pants&quot;,
+      &quot;by&quot;: &quot;Pants Build&quot;,
+      &quot;description&quot;: &quot;A fast, scalable, user-friendly build system for codebases of all sizes.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/pantsbuild/pants&quot;,
+      &quot;detect&quot;: &quot;pants&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;community&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;
+      ]
+    },
+    {
+      &quot;key&quot;: &quot;rush&quot;,
+      &quot;name&quot;: &quot;Rush&quot;,
+      &quot;by&quot;: &quot;Microsoft&quot;,
+      &quot;description&quot;: &quot;Geared for large monorepos with lots of teams and projects. Part of the Rush Stack family of projects.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/microsoft/rushstack&quot;,
+      &quot;detect&quot;: &quot;rush&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;implement&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;
+      ],
+      &quot;independent&quot;: {
+        &quot;stateOfJs2024&quot;: {
+          &quot;satisfaction&quot;: {
+            &quot;2021&quot;: 0.59,
+            &quot;2022&quot;: 0.54,
+            &quot;2023&quot;: 0.48,
+            &quot;2024&quot;: 0.42
+          },
+          &quot;usage&quot;: 0.01
+        },
+        &quot;stateOfJs2025&quot;: {
+          &quot;regularUse&quot;: 74
+        }
+      }
+    },
+    {
+      &quot;key&quot;: &quot;turborepo&quot;,
+      &quot;name&quot;: &quot;Turborepo&quot;,
+      &quot;by&quot;: &quot;Vercel&quot;,
+      &quot;description&quot;: &quot;The high-performance build system for JavaScript &amp; TypeScript codebases.&quot;,
+      &quot;repo&quot;: &quot;https://github.com/vercel/turborepo&quot;,
+      &quot;detect&quot;: &quot;turbo&quot;,
+      &quot;marks&quot;: [
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;implement&quot;,
+        &quot;implement&quot;,
+        &quot;none&quot;,
+        &quot;community&quot;,
+        &quot;native&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;,
+        &quot;none&quot;
+      ],
+      &quot;independent&quot;: {
+        &quot;stateOfJs2024&quot;: {
+          &quot;satisfaction&quot;: {
+            &quot;2021&quot;: 0.87,
+            &quot;2022&quot;: 0.9,
+            &quot;2023&quot;: 0.83,
+            &quot;2024&quot;: 0.77
+          },
+          &quot;usage&quot;: 0.16
+        },
+        &quot;stateOfJs2025&quot;: {
+          &quot;regularUse&quot;: 1718
+        },
+        &quot;radar&quot;: {
+          &quot;ring&quot;: &quot;Trial&quot;,
+          &quot;edition&quot;: &quot;2025-04&quot;,
+          &quot;previous&quot;: &quot;Assess (2023-04)&quot;,
+          &quot;url&quot;: &quot;https://www.thoughtworks.com/radar/tools/turborepo&quot;
+        }
+      }
+    }
+  ],
+  &quot;independent&quot;: {
+    &quot;note&quot;: &quot;Independent of the tool vendors. Shown next to the rating, never scored: they measure developer sentiment, usage or expert opinion, not features, and cover only some tools.&quot;,
+    &quot;sources&quot;: [
+      {
+        &quot;key&quot;: &quot;stateOfJs2024&quot;,
+        &quot;name&quot;: &quot;State of JavaScript 2024&quot;,
+        &quot;publisher&quot;: &quot;Devographics&quot;,
+        &quot;url&quot;: &quot;https://2024.stateofjs.com/en-US/libraries/monorepo_tools/&quot;,
+        &quot;retrieved&quot;: &quot;2026-11-26&quot;,
+        &quot;metric&quot;: &quot;Satisfaction: proportion of positive sentiment among respondents having used an item and expressed a sentiment&quot;,
+        &quot;covers&quot;: &quot;Lerna, Nx, Rush, Turborepo (JS tools only)&quot;
+      },
+      {
+        &quot;key&quot;: &quot;stateOfJs2025&quot;,
+        &quot;name&quot;: &quot;State of JavaScript 2025&quot;,
+        &quot;publisher&quot;: &quot;Devographics&quot;,
+        &quot;url&quot;: &quot;https://2025.stateofjs.com/en-US/other-tools/&quot;,
+        &quot;retrieved&quot;: &quot;2026-11-26&quot;,
+        &quot;metric&quot;: &quot;Respondents who answered \&quot;Which of these monorepo tools do you regularly use?\&quot; (multiple choice, 10,251 answered). This edition did not ask about satisfaction.&quot;,
+        &quot;covers&quot;: &quot;Lerna, Nx, Rush, Turborepo; moon only as a write-in answer&quot;
+      },
+      {
+        &quot;key&quot;: &quot;radar&quot;,
+        &quot;name&quot;: &quot;Thoughtworks Technology Radar&quot;,
+        &quot;publisher&quot;: &quot;Thoughtworks&quot;,
+        &quot;url&quot;: &quot;https://www.thoughtworks.com/radar&quot;,
+        &quot;retrieved&quot;: &quot;2026-11-26&quot;,
+        &quot;metric&quot;: &quot;Ring (Adopt, Trial, Assess, Hold) on the latest edition that featured the tool&quot;,
+        &quot;covers&quot;: &quot;Gradle, Nx, Turborepo. None is on the current edition (Vol. 35, November 2026); Thoughtworks says older blips may no longer reflect its view.&quot;
+      }
+    ]
+  }
+}
+FILE:scripts/render-html.mjs
+#!/usr/bin/env node
+// Renders a polyrepo-tax JSON report as one self-contained HTML file (no network requests).
+// Usage: node render-html.mjs &lt;polyrepo-tax-report.json&gt; [--plan migration-plan.md] [--out report.html]
+// Without --plan, a migration-plan.md next to the JSON is embedded when present.
+import fs from &#x27;node:fs&#x27;;
+import path from &#x27;node:path&#x27;;
+import { fileURLToPath } from &#x27;node:url&#x27;;
+
+const esc = (s) =&gt; String(s ?? &#x27;&#x27;).replace(/[&amp;&lt;&gt;&quot;&#x27;]/g, (c) =&gt; ({ &#x27;&amp;&#x27;: &#x27;&amp;amp;&#x27;, &#x27;&lt;&#x27;: &#x27;&amp;lt;&#x27;, &#x27;&gt;&#x27;: &#x27;&amp;gt;&#x27;, &#x27;&quot;&#x27;: &#x27;&amp;quot;&#x27;, &quot;&#x27;&quot;: &#x27;&amp;#39;&#x27; })[c]);
+
+function moneyFormatter(currency) {
+  try {
+    const full = new Intl.NumberFormat(&#x27;en-US&#x27;, { style: &#x27;currency&#x27;, currency, maximumFractionDigits: 0 });
+    const compact = new Intl.NumberFormat(&#x27;en-US&#x27;, { style: &#x27;currency&#x27;, currency, notation: &#x27;compact&#x27;, maximumFractionDigits: 1 });
+    return { full: (n) =&gt; full.format(n), compact: (n) =&gt; (Math.abs(n) &lt; 10_000 ? full.format(n) : compact.format(n)) };
+  } catch {
+    // Not an ISO 4217 code: keep only characters that are safe in HTML text and attributes.
+    const label = String(currency).replace(/[^A-Za-z0-9 ._-]/g, &#x27;&#x27;).slice(0, 12) || &#x27;USD&#x27;;
+    const f = (n) =&gt; `${label} ${Math.round(n).toLocaleString(&#x27;en-US&#x27;)}`;
+    return { full: f, compact: f };
+  }
+}
+const num = (n) =&gt; Math.round(n).toLocaleString(&#x27;en-US&#x27;);
+
+// One line per tool from the independent sources; null when none covers it. Never feeds the rating.
+const MONTHS = [&#x27;Jan&#x27;, &#x27;Feb&#x27;, &#x27;Mar&#x27;, &#x27;Apr&#x27;, &#x27;May&#x27;, &#x27;Jun&#x27;, &#x27;Jul&#x27;, &#x27;Aug&#x27;, &#x27;Sep&#x27;, &#x27;Oct&#x27;, &#x27;Nov&#x27;, &#x27;Dec&#x27;];
+const month = (ym) =&gt; { const [y, m] = ym.split(&#x27;-&#x27;); return `${MONTHS[Number(m) - 1]} ${y}`; };
+export function independentSignals(ind) {
+  if (!ind) return null;
+  const parts = [];
+  const s24 = ind.stateOfJs2024;
+  if (s24) {
+    const years = Object.keys(s24.satisfaction).sort();
+    const pct = (y) =&gt; `${Math.round(s24.satisfaction[y] * 100)}%`;
+    parts.push(`State of JS 2024 satisfaction ${pct(years.at(-1))}${years.length &gt; 1 ? ` (${pct(years[0])} in ${years[0]})` : &#x27;&#x27;}`);
+  }
+  if (ind.stateOfJs2025) parts.push(`State of JS 2025 regular use ${ind.stateOfJs2025.regularUse.toLocaleString(&#x27;en-US&#x27;)}${ind.stateOfJs2025.writeIn ? &#x27; (write-in)&#x27; : &#x27;&#x27;}`);
+  if (ind.radar) parts.push(`Thoughtworks Radar ${ind.radar.ring} (${month(ind.radar.edition)}, archived)`);
+  return parts.join(&#x27; · &#x27;);
+}
+
+// Every source behind the tool options table, monorepo.tools first: the one that is scored, and who publishes it.
+export function toolSources(src, total) {
+  const list = [{
+    name: &#x27;monorepo.tools&#x27;, url: src.urls[1], publisher: &#x27;published by Nx&#x27;, retrieved: src.retrieved, role: &#x27;scored&#x27;,
+    metric: `Feature matrix. monorepo.tools rating = 10 × features marked &quot;${src.legend.native}&quot; ÷ ${total}; &quot;${src.legend.implement}&quot; and &quot;${src.legend.community}&quot; are counted but not scored. The page says it aims to be objective and accepts corrections by pull request`,
+    covers: &#x27;all tools in the table; the rating and the feature columns come from it&#x27;,
+  }];
+  for (const x of src.independent?.sources ?? []) list.push({ ...x, role: &#x27;independent, not scored&#x27; });
+  return list.map((x) =&gt; ({ ...x, metric: x.metric.replace(/\.$/, &#x27;&#x27;), covers: x.covers.replace(/\.$/, &#x27;&#x27;) }));
+}
+
+// Minimal, escaped Markdown for the agent-written migration plan: headings, lists, code, tables, emphasis, links.
+export function markdownToHtml(md) {
+  const inline = (s) =&gt; esc(s)
+    .replace(/`([^`]+)`/g, &#x27;&lt;code&gt;$1&lt;/code&gt;&#x27;)
+    .replace(/\*\*([^*]+)\*\*/g, &#x27;&lt;strong&gt;$1&lt;/strong&gt;&#x27;)
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, &#x27;$1&lt;em&gt;$2&lt;/em&gt;&#x27;)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, &#x27;&lt;a href=&quot;$2&quot; rel=&quot;noopener&quot;&gt;$1&lt;/a&gt;&#x27;);
+  const out = [];
+  const lines = md.replace(/\r\n/g, &#x27;\n&#x27;).split(&#x27;\n&#x27;);
+  let list = null;
+  const closeList = () =&gt; { if (list) { out.push(`&lt;/${list}&gt;`); list = null; } };
+  for (let i = 0; i &lt; lines.length; i++) {
+    const line = lines[i];
+    if (/^```/.test(line)) {
+      closeList();
+      const code = [];
+      while (++i &lt; lines.length &amp;&amp; !/^```/.test(lines[i])) code.push(lines[i]);
+      out.push(`&lt;pre&gt;&lt;code&gt;${esc(code.join(&#x27;\n&#x27;))}&lt;/code&gt;&lt;/pre&gt;`);
+      continue;
+    }
+    if (/^\|.*\|\s*$/.test(line) &amp;&amp; /^\|[\s:|-]+\|\s*$/.test(lines[i + 1] ?? &#x27;&#x27;)) {
+      closeList();
+      const cells = (l) =&gt; l.trim().replace(/^\||\|$/g, &#x27;&#x27;).split(&#x27;|&#x27;).map((c) =&gt; inline(c.trim()));
+      const head = cells(line);
+      i++;
+      const rows = [];
+      while (i + 1 &lt; lines.length &amp;&amp; /^\|.*\|\s*$/.test(lines[i + 1])) rows.push(cells(lines[++i]));
+      out.push(`&lt;div class=&quot;table-wrap&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;${head.map((c) =&gt; `&lt;th&gt;${c}&lt;/th&gt;`).join(&#x27;&#x27;)}&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;${rows.map((r) =&gt; `&lt;tr&gt;${r.map((c) =&gt; `&lt;td&gt;${c}&lt;/td&gt;`).join(&#x27;&#x27;)}&lt;/tr&gt;`).join(&#x27;&#x27;)}&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;`);
+      continue;
+    }
+    let m;
+    if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { closeList(); const lvl = Math.min(m[1].length + 2, 5); out.push(`&lt;h${lvl}&gt;${inline(m[2])}&lt;/h${lvl}&gt;`); continue; }
+    if ((m = line.match(/^\s*([-*]|\d+\.)\s+(.*)$/))) {
+      const type = /\d/.test(m[1]) ? &#x27;ol&#x27; : &#x27;ul&#x27;;
+      if (list !== type) { closeList(); out.push(`&lt;${type}&gt;`); list = type; }
+      out.push(`&lt;li&gt;${inline(m[2])}&lt;/li&gt;`);
+      continue;
+    }
+    if (!line.trim()) { closeList(); continue; }
+    closeList();
+    out.push(`&lt;p&gt;${inline(line)}&lt;/p&gt;`);
+  }
+  closeList();
+  return out.join(&#x27;\n&#x27;);
+}
+
+export function renderHtml(r, { plan } = {}) {
+  const fmt = moneyFormatter(r.rates.currency ?? &#x27;USD&#x27;);
+  const e = r.cost.expected;
+  const pb = r.migration.paybackMonths;
+  const bugsBy = (c) =&gt; r.bugs.filter((b) =&gt; b.confidence === c);
+  const repoList = r.repos.map((x) =&gt; x.name).join(&#x27;, &#x27;);
+  const ciMeasured = r.repos.filter((x) =&gt; x.ci?.source === &#x27;measured&#x27;).length;
+  const paybackText = pb.expected === null ? &#x27;Not reached&#x27; : pb.expected &gt; 120 ? &#x27;10+ years&#x27; : `${pb.expected} months`;
+  // Payback decides the message; weak coupling only qualifies a short payback, never contradicts it.
+  const strongCluster = r.migration.clusters.some((c) =&gt; c.repos.length &gt; 1 &amp;&amp; c.weight &gt;= 5);
+  const verdict = pb.expected === null || pb.expected &gt; 24
+    ? { cls: &#x27;verdict-no&#x27;, text: &#x27;The measured tax does not pay back a migration within two years. Fix the top cost drivers in place instead, or migrate only the most coupled cluster.&#x27; }
+    : strongCluster
+      ? { cls: &#x27;verdict-yes&#x27;, text: `Migrating the coupled repos pays back in about ${pb.expected} months at the expected estimate.` }
+      : { cls: &#x27;verdict-no&#x27;, text: `Payback is about ${pb.expected} months, but no cluster has a coupling weight of 5 or more. Treat it as a small, uncertain gain: fixing the top cost drivers in place may be cheaper.` };
+
+  // Annualized cost by driver: one series, ranked, zero rows left to the table.
+  const drivers = e.lines.filter((l) =&gt; l.annualCost &gt; 0).sort((a, b) =&gt; b.annualCost - a.annualCost);
+  const max = Math.max(1, ...drivers.map((l) =&gt; l.annualCost));
+  const bars = drivers.map((l) =&gt; {
+    const pct = (l.annualCost / max) * 100;
+    const tip = `${l.label}: ${fmt.full(l.annualCost)}/yr · ${l.count} event${l.count === 1 ? &#x27;&#x27; : &#x27;s&#x27;} · ${l.hours} dev h · ${num(l.ciMinutes)} CI min in window · monorepo removes ${Math.round(l.savingsShare * 100)}%`;
+    return `&lt;div class=&quot;bar-row&quot; tabindex=&quot;0&quot; data-tip=&quot;${esc(tip)}&quot;&gt;&lt;div class=&quot;bar-label&quot;&gt;${esc(l.label.replace(/^Bugs: /, &#x27;Bugs · &#x27;))}&lt;/div&gt;&lt;div class=&quot;bar-track&quot;&gt;&lt;div class=&quot;bar&quot; style=&quot;width:${pct.toFixed(2)}%&quot;&gt;&lt;/div&gt;&lt;span class=&quot;bar-value&quot;&gt;${esc(fmt.compact(l.annualCost))}&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;`;
+  }).join(&#x27;&#x27;);
+
+  // Low / expected / high range on one axis.
+  const lo = r.cost.low.totals.annualCost, ex = e.totals.annualCost, hi = r.cost.high.totals.annualCost;
+  const span = Math.max(1, hi * 1.08);
+  const at = (v) =&gt; `${((v / span) * 100).toFixed(2)}%`;
+  const range = `&lt;div class=&quot;range&quot; role=&quot;img&quot; aria-label=&quot;Annualized cost range ${esc(fmt.full(lo))} to ${esc(fmt.full(hi))}, expected ${esc(fmt.full(ex))}&quot;&gt;
+    &lt;div class=&quot;range-axis&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;range-span&quot; style=&quot;left:${at(lo)};width:calc(${at(hi)} - ${at(lo)})&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;range-dot&quot; style=&quot;left:${at(ex)}&quot; tabindex=&quot;0&quot; data-tip=&quot;Expected (high + medium confidence bugs): ${esc(fmt.full(ex))}/yr&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;range-tick&quot; style=&quot;left:${at(lo)}&quot; data-tip=&quot;Low (high-confidence bugs only): ${esc(fmt.full(lo))}/yr&quot; tabindex=&quot;0&quot;&gt;&lt;span&gt;Low ${esc(fmt.compact(lo))}&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;range-tick&quot; style=&quot;left:${at(hi)}&quot; data-tip=&quot;High (all bugs incl. low confidence): ${esc(fmt.full(hi))}/yr&quot; tabindex=&quot;0&quot;&gt;&lt;span&gt;High ${esc(fmt.compact(hi))}&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;`;
+
+  const costTable = `&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Cost driver&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Events&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Dev hours&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;CI minutes&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Cost (window)&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Annualized&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Monorepo removes&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${e.lines.map((l) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(l.label)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${l.count}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${l.hours}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${num(l.ciMinutes)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${fmt.full(l.cost)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${fmt.full(l.annualCost)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${Math.round(l.savingsShare * 100)}%&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)}
+    &lt;/tbody&gt;&lt;tfoot&gt;&lt;tr&gt;&lt;th&gt;Total&lt;/th&gt;&lt;th&gt;&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;${e.totals.hours}&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;${num(e.totals.ciMinutes)}&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;${fmt.full(e.totals.cost)}&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;${fmt.full(e.totals.annualCost)}&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;${fmt.full(e.totals.annualSavings)}/yr&lt;/th&gt;&lt;/tr&gt;&lt;/tfoot&gt;&lt;/table&gt;`;
+
+  const scenarioTable = `&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Scenario&lt;/th&gt;&lt;th&gt;Bugs counted&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Window cost&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Annualized&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Annual savings&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Payback&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${[[&#x27;low&#x27;, &#x27;high confidence only&#x27;], [&#x27;expected&#x27;, &#x27;high + medium&#x27;], [&#x27;high&#x27;, &#x27;high + medium + low&#x27;]].map(([k, label]) =&gt; {
+      const s = r.cost[k].totals;
+      return `&lt;tr${k === &#x27;expected&#x27; ? &#x27; class=&quot;row-em&quot;&#x27; : &#x27;&#x27;}&gt;&lt;td&gt;${k}&lt;/td&gt;&lt;td&gt;${label}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${fmt.full(s.cost)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${fmt.full(s.annualCost)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${fmt.full(s.annualSavings)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${pb[k] === null ? &#x27;—&#x27; : `${pb[k]} mo`}&lt;/td&gt;&lt;/tr&gt;`;
+    }).join(&#x27;&#x27;)}&lt;/tbody&gt;&lt;/table&gt;`;
+
+  // Drawn with CSS: the half-filled circle glyph renders inconsistently across fonts.
+  const confIcon = { high: &#x27;&lt;span class=&quot;dot dot-high&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&#x27;, medium: &#x27;&lt;span class=&quot;dot dot-medium&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&#x27;, low: &#x27;&lt;span class=&quot;dot dot-low&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&#x27; };
+  const bugCards = r.bugs.map((b) =&gt; `&lt;details class=&quot;bug&quot; data-conf=&quot;${b.confidence}&quot;&gt;
+      &lt;summary&gt;&lt;span class=&quot;badge badge-${b.confidence}&quot;&gt;${confIcon[b.confidence]} ${b.confidence}&lt;/span&gt;&lt;code class=&quot;cat&quot;&gt;${esc(b.category)}&lt;/code&gt;&lt;span class=&quot;bug-title&quot;&gt;${esc(b.title)}&lt;/span&gt;&lt;span class=&quot;bug-repos&quot;&gt;${esc([...new Set(b.repos)].join(&#x27;, &#x27;))}&lt;/span&gt;&lt;/summary&gt;
+      &lt;p&gt;${esc(b.why)}&lt;/p&gt;
+      &lt;ul class=&quot;commits&quot;&gt;${b.commits.map((c) =&gt; `&lt;li&gt;&lt;code&gt;${esc(c.repo)}@${esc(c.sha)}&lt;/code&gt; &lt;span class=&quot;muted&quot;&gt;${esc(c.date)}&lt;/span&gt; ${esc(c.subject)}${c.evidenceOnly ? &#x27; &lt;span class=&quot;muted&quot;&gt;(context)&lt;/span&gt;&#x27; : &#x27;&#x27;}&lt;/li&gt;`).join(&#x27;&#x27;)}&lt;/ul&gt;
+    &lt;/details&gt;`).join(&#x27;&#x27;);
+
+  const ib = r.internal;
+  const ups = ib.bumps.filter((b) =&gt; b.direction === &#x27;up&#x27;);
+  const pkgTable = ib.packages.length ? `&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Internal package&lt;/th&gt;&lt;th&gt;Producer&lt;/th&gt;&lt;th&gt;Consumers&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Bumps&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Releases&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${ib.packages.map((p) =&gt; `&lt;tr&gt;&lt;td&gt;&lt;code&gt;${esc(p.pkg)}&lt;/code&gt;&lt;/td&gt;&lt;td&gt;${esc(p.repo)}&lt;/td&gt;&lt;td&gt;${esc(p.consumers.join(&#x27;, &#x27;))}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${ups.filter((b) =&gt; b.pkg === p.pkg).length}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${ib.releases.filter((x) =&gt; x.pkg === p.pkg).length}&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)}&lt;/tbody&gt;&lt;/table&gt;` : &#x27;&lt;p class=&quot;muted&quot;&gt;No internal package is consumed across the analysed repos.&lt;/p&gt;&#x27;;
+
+  const groups = [
+    ...r.coordinated.map((g) =&gt; ({ kind: &#x27;Coordinated change&#x27;, ...g })),
+    ...r.duplicatedTooling.map((g) =&gt; ({ kind: `Repeated maintenance ×${g.copies}${g.bot ? &#x27; (bot)&#x27; : &#x27;&#x27;}`, ...g })),
+  ];
+  const groupList = groups.length ? `&lt;ul class=&quot;groups&quot;&gt;${groups.map((g) =&gt; `&lt;li&gt;&lt;strong&gt;${esc(g.kind)}&lt;/strong&gt; &lt;span class=&quot;muted&quot;&gt;${esc(g.repos.join(&#x27;, &#x27;))}&lt;/span&gt;&lt;br&gt;${esc(g.title)}&lt;br&gt;&lt;span class=&quot;muted&quot;&gt;${g.commits.map((c) =&gt; `&lt;code&gt;${esc(c.repo)}@${esc(c.sha)}&lt;/code&gt;`).join(&#x27; &#x27;)}&lt;/span&gt;&lt;/li&gt;`).join(&#x27;&#x27;)}&lt;/ul&gt;` : &#x27;&lt;p class=&quot;muted&quot;&gt;None found.&lt;/p&gt;&#x27;;
+
+  const m = r.migration;
+  const clusters = m.clusters.filter((c) =&gt; c.repos.length &gt; 1);
+  const clusterList = clusters.length ? `&lt;ol class=&quot;clusters&quot;&gt;${clusters.map((c) =&gt; `&lt;li&gt;&lt;strong&gt;${esc(c.repos.join(&#x27;, &#x27;))}&lt;/strong&gt; &lt;span class=&quot;muted&quot;&gt;coupling weight ${c.weight}&lt;/span&gt;&lt;/li&gt;`).join(&#x27;&#x27;)}&lt;/ol&gt;` : &#x27;&lt;p class=&quot;muted&quot;&gt;No coupled repos.&lt;/p&gt;&#x27;;
+  const whyHtml = m.whyMigrate?.length ? `&lt;h3&gt;Why migrate&lt;/h3&gt;&lt;p class=&quot;muted&quot;&gt;The polyrepo costs &lt;a href=&quot;https://monorepo.tools/&quot; rel=&quot;noopener&quot;&gt;monorepo.tools&lt;/a&gt; lists, shown only where this report measured them.&lt;/p&gt;
+    &lt;ul&gt;${m.whyMigrate.map((w) =&gt; `&lt;li&gt;&lt;strong&gt;${esc(w.polyrepo)}&lt;/strong&gt; → ${esc(w.monorepo)}. &lt;span class=&quot;muted&quot;&gt;Measured: ${esc(w.evidence.join(&#x27;, &#x27;))}.&lt;/span&gt;&lt;/li&gt;`).join(&#x27;&#x27;)}&lt;/ul&gt;` : &#x27;&#x27;;
+  const src = m.toolSource;
+  const cats = m.toolOptions?.[0]?.categories.map((c) =&gt; c.category) ?? [];
+  const optionsHtml = m.toolOptions?.length ? `&lt;h3&gt;Tool options&lt;/h3&gt;
+    &lt;p class=&quot;muted&quot;&gt;Every tool compared on &lt;a href=&quot;${esc(src.urls[1])}&quot; rel=&quot;noopener&quot;&gt;monorepo.tools/compare&lt;/a&gt; (snapshot ${esc(src.retrieved)}). The rating and every column up to “${esc(src.legend.none)}” come from monorepo.tools, which is published by Nx; the last column is from independent sources and is not scored.&lt;/p&gt;
+    &lt;div class=&quot;table-wrap&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Tool&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;monorepo.tools rating /10&lt;/th&gt;${cats.map((c) =&gt; `&lt;th class=&quot;n&quot;&gt;${esc(c)}&lt;/th&gt;`).join(&#x27;&#x27;)}&lt;th class=&quot;n&quot;&gt;${esc(src.legend.implement)}&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;${esc(src.legend.community)}&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;${esc(src.legend.none)}&lt;/th&gt;&lt;th&gt;Fit&lt;/th&gt;&lt;th&gt;Already used&lt;/th&gt;&lt;th&gt;Independent signals &lt;span class=&quot;muted&quot;&gt;(not scored)&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${m.toolOptions.map((t) =&gt; `&lt;tr&gt;&lt;td&gt;&lt;a href=&quot;${esc(t.repo)}&quot; rel=&quot;noopener&quot;&gt;${esc(t.name)}&lt;/a&gt;${t.by &amp;&amp; t.by !== t.name ? ` &lt;span class=&quot;muted&quot;&gt;${esc(t.by)}&lt;/span&gt;` : &#x27;&#x27;}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;&lt;strong&gt;${t.rating.toFixed(1)}&lt;/strong&gt;&lt;/td&gt;${t.categories.map((c) =&gt; `&lt;td class=&quot;n&quot;&gt;${c.native}/${c.total}&lt;/td&gt;`).join(&#x27;&#x27;)}&lt;td class=&quot;n&quot;&gt;${t.counts.implement}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${t.counts.community}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${t.counts.none}&lt;/td&gt;&lt;td&gt;${t.fit ? &#x27;yes&#x27; : `no &lt;span class=&quot;muted&quot;&gt;(${esc(t.fitReason)})&lt;/span&gt;`}&lt;/td&gt;&lt;td&gt;${t.alreadyUsed ? &#x27;yes&#x27; : &#x27;—&#x27;}&lt;/td&gt;&lt;td class=&quot;signals&quot;&gt;${(independentSignals(t.independent) ?? &#x27;—&#x27;).split(&#x27; · &#x27;).map(esc).join(&#x27;&lt;br&gt;&#x27;)}&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)}&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+    &lt;h4&gt;Sources&lt;/h4&gt;&lt;ul class=&quot;muted&quot;&gt;${toolSources(src, m.toolOptions[0].total).map((x) =&gt; `&lt;li&gt;&lt;a href=&quot;${esc(x.url)}&quot; rel=&quot;noopener&quot;&gt;${esc(x.name)}&lt;/a&gt; (${esc(x.publisher)}, retrieved ${esc(x.retrieved)}; &lt;strong&gt;${esc(x.role)}&lt;/strong&gt;). ${esc(x.metric)}. Covers: ${esc(x.covers)}.&lt;/li&gt;`).join(&#x27;&#x27;)}&lt;/ul&gt;` : &#x27;&#x27;;
+  const couplingTable = m.coupling.length ? `&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Repo pair&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Internal deps&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Bumps&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Coordinated changes&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Bugs&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Weight&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Repeated tooling (not weighted)&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${m.coupling.slice(0, 30).map((c) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(c.repos.join(&#x27; ↔ &#x27;))}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${c.dependencies}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${c.bumps}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${c.sharedChanges}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${c.bugs}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${c.weight}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${c.sharedTooling ?? 0}&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)}&lt;/tbody&gt;&lt;/table&gt;` : &#x27;&#x27;;
+  const conflicts = m.externalConflicts.length ? `&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;External dependency&lt;/th&gt;&lt;th&gt;Majors in use&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${m.externalConflicts.slice(0, 40).map((c) =&gt; `&lt;tr&gt;&lt;td&gt;&lt;code&gt;${esc(c.dep)}&lt;/code&gt;&lt;/td&gt;&lt;td&gt;${Object.entries(c.majors).map(([v, rs]) =&gt; `v${esc(v)} &lt;span class=&quot;muted&quot;&gt;(${esc(rs.join(&#x27;, &#x27;))})&lt;/span&gt;`).join(&#x27; · &#x27;)}&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)}&lt;/tbody&gt;&lt;/table&gt;${m.externalConflicts.length &gt; 40 ? `&lt;p class=&quot;muted&quot;&gt;…and ${m.externalConflicts.length - 40} more in the JSON report.&lt;/p&gt;` : &#x27;&#x27;}` : &#x27;&lt;p class=&quot;muted&quot;&gt;No conflicting major versions.&lt;/p&gt;&#x27;;
+
+  const assumptions = `&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Assumption&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Value&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${Object.entries(r.assumptions).map(([k, v]) =&gt; `&lt;tr&gt;&lt;td&gt;&lt;code&gt;${esc(k)}&lt;/code&gt;&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${esc(v)}&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)}
+    &lt;tr&gt;&lt;td&gt;&lt;code&gt;developerHourly&lt;/code&gt;&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${fmt.full(r.rates.developerHourly)}&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;&lt;code&gt;ciPerMinute&lt;/code&gt;&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${esc(r.rates.currency)} ${esc(r.rates.ciPerMinute)}&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;`;
+  const repoTable = `&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Repo&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;Commits&lt;/th&gt;&lt;th&gt;Stack&lt;/th&gt;&lt;th class=&quot;n&quot;&gt;CI min/commit&lt;/th&gt;&lt;th&gt;CI source&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+    ${r.repos.map((x) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(x.name)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${x.commits}&lt;/td&gt;&lt;td&gt;${esc([x.packageManager, ...x.buildTools].filter(Boolean).join(&#x27;, &#x27;) || &#x27;—&#x27;)}&lt;/td&gt;&lt;td class=&quot;n&quot;&gt;${Math.round(x.ci.minutesPerCommit * 10) / 10}&lt;/td&gt;&lt;td&gt;${esc(x.ci.source)}&lt;/td&gt;&lt;/tr&gt;`).join(&#x27;&#x27;)}&lt;/tbody&gt;&lt;/table&gt;`;
+
+  return `&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Polyrepo Tax Report&lt;/title&gt;
+&lt;style&gt;
+:root {
+  color-scheme: light;
+  --surface: #ffffff; --surface-2: #f6f6f4; --line: #e4e4e0;
+  --text: #191919; --text-2: #5f5f5b; --accent: #257de0; --track: #eef3fb;
+  --yes: #0a7d22; --no: #a55a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=&quot;light&quot;]) {
+    color-scheme: dark;
+    --surface: #161616; --surface-2: #1f1f1f; --line: #333333;
+    --text: #efefef; --text-2: #a3a3a3; --accent: #338ced; --track: #1c2735;
+    --yes: #4cc363; --no: #e8a34c;
+  }
+}
+:root[data-theme=&quot;dark&quot;] {
+  color-scheme: dark;
+  --surface: #161616; --surface-2: #1f1f1f; --line: #333333;
+  --text: #efefef; --text-2: #a3a3a3; --accent: #338ced; --track: #1c2735;
+  --yes: #4cc363; --no: #e8a34c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.5 system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 48px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 24px 0 8px; }
+h4, h5 { font-size: 15px; margin: 16px 0 6px; }
+p { margin: 8px 0; }
+code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre { background: var(--surface-2); padding: 12px; border-radius: 8px; overflow-x: auto; }
+a { color: var(--accent); }
+.muted { color: var(--text-2); }
+.meta { color: var(--text-2); margin: 0 0 24px; }
+.hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: stretch; }
+.hero-main, .tile { background: var(--surface-2); border-radius: 12px; padding: 20px; }
+.hero-label, .tile-label { color: var(--text-2); font-size: 13px; }
+.hero-value { font-size: 44px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tile-value { font-size: 22px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tile-note { color: var(--text-2); font-size: 12px; }
+.verdict { margin: 16px 0 0; padding: 12px 16px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid; }
+.verdict-yes { border-color: var(--yes); } .verdict-no { border-color: var(--no); }
+.range { position: relative; height: 56px; margin: 12px 8px 4px; }
+.range-axis { position: absolute; left: 0; right: 0; top: 18px; height: 1px; background: var(--line); }
+.range-span { position: absolute; top: 14px; height: 9px; border-radius: 5px; background: var(--track); }
+.range-dot { position: absolute; top: 9px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); cursor: default; }
+.range-tick { position: absolute; top: 12px; width: 2px; height: 13px; margin-left: -1px; background: var(--text-2); }
+.range-tick span { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: var(--text-2); }
+.range-tick:first-of-type span { transform: none; left: 0; }
+.chart { margin: 8px 0 4px; }
+.bar-row { display: grid; grid-template-columns: minmax(140px, 34%) 1fr; gap: 12px; align-items: center; padding: 5px 0; border-radius: 6px; }
+.bar-row:hover, .bar-row:focus-visible { background: var(--surface-2); outline: none; }
+.bar-label { font-size: 13px; color: var(--text); text-align: right; }
+.bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar { height: 20px; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.bar-value { font-size: 13px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { color: var(--text-2); font-weight: 600; }
+tfoot th { border-bottom: 0; }
+.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-em td { font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.filters button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.filters button[aria-pressed=&quot;true&quot;] { background: var(--text); color: var(--surface); border-color: var(--text); }
+.bug { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+.bug summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.bug-title { font-weight: 600; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.bug-repos { color: var(--text-2); font-size: 13px; }
+.cat { color: var(--text-2); }
+.badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; }
+.badge-high { background: var(--text); color: var(--surface); border-color: var(--text); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: 0; margin-right: 2px; }
+.dot-high { background: currentColor; }
+.dot-medium { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.commits { margin: 6px 0 0; padding-left: 18px; font-size: 13px; overflow-wrap: anywhere; }
+.groups, .clusters { padding-left: 20px; }
+.groups li, .clusters li { margin: 8px 0; overflow-wrap: anywhere; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 8px 0; }
+.signals { min-width: 240px; }
+.plan { background: var(--surface-2); border-radius: 12px; padding: 4px 20px 12px; }
+#tip { position: fixed; pointer-events: none; z-index: 10; max-width: 320px; padding: 8px 10px; border-radius: 8px; font-size: 12px; background: var(--text); color: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / .25); opacity: 0; }
+footer { margin-top: 48px; color: var(--text-2); font-size: 12px; }
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-value { font-size: 36px; }
+  .bar-row { grid-template-columns: 1fr; gap: 2px; }
+  .bar-label { text-align: left; }
+}
+@media print {
+  #tip, .filters { display: none; }
+  .bug { break-inside: avoid; }
+  details.bug:not([open]) &gt; *:not(summary) { display: block; }
+}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main&gt;
+&lt;h1&gt;Polyrepo Tax Report&lt;/h1&gt;
+&lt;p class=&quot;meta&quot;&gt;${r.repos.length} repos (${esc(repoList)}) · ${esc(r.window.since)} → ${esc(r.window.until)} (${r.window.days} days) · ${fmt.full(r.rates.developerHourly)}/dev-hour · ${esc(r.rates.currency)} ${esc(r.rates.ciPerMinute)}/CI-minute&lt;/p&gt;
+${r.problems.length ? `&lt;p class=&quot;verdict verdict-no&quot;&gt;&lt;strong&gt;Data problems:&lt;/strong&gt; ${esc(r.problems.join(&#x27;; &#x27;))}&lt;/p&gt;` : &#x27;&#x27;}
+
+&lt;section class=&quot;hero&quot; aria-label=&quot;Headline numbers&quot;&gt;
+  &lt;div class=&quot;hero-main&quot;&gt;
+    &lt;div class=&quot;hero-label&quot;&gt;Polyrepo tax per year, expected&lt;/div&gt;
+    &lt;div class=&quot;hero-value&quot;&gt;${fmt.full(ex)}&lt;/div&gt;
+    &lt;div class=&quot;muted&quot;&gt;${fmt.full(lo)} – ${fmt.full(hi)} depending on which bugs you count&lt;/div&gt;
+    ${range}
+  &lt;/div&gt;
+  &lt;div class=&quot;tiles&quot;&gt;
+    &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;Developer time (window)&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${num(e.totals.hours)} h&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;${fmt.full(e.totals.devCost)}&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;CI time (window)&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${num(e.totals.ciMinutes)} min&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;${fmt.full(e.totals.ciCost)} · ${ciMeasured ? `measured for ${ciMeasured} of ${r.repos.length} repos` : &#x27;assumed&#x27;}&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;Bugs attributable to repo boundaries&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${bugsBy(&#x27;high&#x27;).length + bugsBy(&#x27;medium&#x27;).length}&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;${bugsBy(&#x27;high&#x27;).length} high · ${bugsBy(&#x27;medium&#x27;).length} medium · ${bugsBy(&#x27;low&#x27;).length} low confidence&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;Migration payback&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${esc(paybackText)}&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;${fmt.full(m.oneTime.cost)} one-time · saves ${fmt.full(e.totals.annualSavings)}/yr&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;p class=&quot;verdict ${verdict.cls}&quot;&gt;${esc(verdict.text)}&lt;/p&gt;
+&lt;p class=&quot;muted&quot;&gt;Estimates from git history, not invoices. Every count links to commits below; every rate and assumption is listed at the end and can be overridden.&lt;/p&gt;
+
+&lt;h2&gt;Where the money goes&lt;/h2&gt;
+&lt;p class=&quot;muted&quot;&gt;Annualized cost per driver, expected scenario. Hover or focus a bar for hours and CI minutes.&lt;/p&gt;
+&lt;div class=&quot;chart&quot;&gt;${bars || &#x27;&lt;p class=&quot;muted&quot;&gt;No measurable polyrepo cost in this window.&lt;/p&gt;&#x27;}&lt;/div&gt;
+&lt;details&gt;&lt;summary&gt;Table view&lt;/summary&gt;&lt;div class=&quot;table-wrap&quot;&gt;${costTable}&lt;/div&gt;&lt;/details&gt;
+&lt;h3&gt;Scenarios&lt;/h3&gt;
+&lt;div class=&quot;table-wrap&quot;&gt;${scenarioTable}&lt;/div&gt;
+
+&lt;h2&gt;Bugs attributable to repo boundaries&lt;/h2&gt;
+${r.bugs.length ? `&lt;div class=&quot;filters&quot; role=&quot;group&quot; aria-label=&quot;Filter by confidence&quot;&gt;
+  &lt;button type=&quot;button&quot; data-filter=&quot;all&quot; aria-pressed=&quot;true&quot;&gt;All ${r.bugs.length}&lt;/button&gt;
+  ${[&#x27;high&#x27;, &#x27;medium&#x27;, &#x27;low&#x27;].map((c) =&gt; `&lt;button type=&quot;button&quot; data-filter=&quot;${c}&quot; aria-pressed=&quot;false&quot;&gt;${confIcon[c]} ${c[0].toUpperCase()}${c.slice(1)} ${bugsBy(c).length}&lt;/button&gt;`).join(&#x27;&#x27;)}
+&lt;/div&gt;
+&lt;div id=&quot;bugs&quot;&gt;${bugCards}&lt;/div&gt;` : &#x27;&lt;p class=&quot;muted&quot;&gt;None found in this window.&lt;/p&gt;&#x27;}
+
+&lt;h2&gt;Internal dependency churn&lt;/h2&gt;
+&lt;div class=&quot;stats&quot;&gt;
+  &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;Internal bumps&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${ups.length}&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;${ups.filter((b) =&gt; b.bot).length} by bots · ${ups.filter((b) =&gt; !b.bot).length} by people&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;Internal releases to move code&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${ib.releases.length}&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;${(r.publicPackages === true || r.publicPackages?.length) ? &#x27;public packages excluded&#x27; : &#x27;packages consumed by sibling repos&#x27;}&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;Median release → bump lag&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${ib.medianBumpLagDays ?? &#x27;n/a&#x27;}${ib.medianBumpLagDays === null ? &#x27;&#x27; : &#x27; days&#x27;}&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;time a consumer runs old code&lt;/div&gt;&lt;/div&gt;
+  &lt;div class=&quot;tile&quot;&gt;&lt;div class=&quot;tile-label&quot;&gt;Consumers behind today&lt;/div&gt;&lt;div class=&quot;tile-value&quot;&gt;${ib.drift.length}&lt;/div&gt;&lt;div class=&quot;tile-note&quot;&gt;${ib.drift.filter((d) =&gt; d.majorsBehind &gt; 0).length} a major version or more&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;table-wrap&quot;&gt;${pkgTable}&lt;/div&gt;
+${ib.skew.length ? `&lt;h3&gt;Version skew today&lt;/h3&gt;&lt;ul&gt;${ib.skew.map((s) =&gt; `&lt;li&gt;&lt;code&gt;${esc(s.pkg)}&lt;/code&gt;: ${Object.entries(s.majors).map(([v, rs]) =&gt; `v${esc(v)} in ${esc(rs.join(&#x27;, &#x27;))}`).join(&#x27; · &#x27;)}&lt;/li&gt;`).join(&#x27;&#x27;)}&lt;/ul&gt;` : &#x27;&#x27;}
+
+&lt;h2&gt;Duplicated and coordinated work&lt;/h2&gt;
+${groupList}
+
+&lt;h2&gt;Migration&lt;/h2&gt;
+&lt;p&gt;&lt;strong&gt;Recommended tooling:&lt;/strong&gt; ${esc(m.recommendedTool)} &lt;span class=&quot;muted&quot;&gt;(${esc(Object.entries(m.languages).map(([l, n]) =&gt; `${l} ${n} files`).join(&#x27;, &#x27;) || &#x27;no languages detected&#x27;)})&lt;/span&gt;&lt;/p&gt;
+${whyHtml}
+${optionsHtml}
+&lt;h3&gt;Clusters to migrate, heaviest first&lt;/h3&gt;
+${clusterList}
+${m.isolated.length ? `&lt;p&gt;&lt;strong&gt;Keep separate&lt;/strong&gt; (no measured coupling): ${esc(m.isolated.join(&#x27;, &#x27;))}&lt;/p&gt;` : &#x27;&#x27;}
+&lt;p&gt;&lt;strong&gt;One-time effort:&lt;/strong&gt; ~${m.oneTime.days} dev-days (${fmt.full(m.oneTime.cost)}) for ${m.oneTime.repos.length} repos · &lt;strong&gt;payback&lt;/strong&gt; ${pb.expected === null ? &#x27;not reached&#x27; : `~${pb.expected} months`} &lt;span class=&quot;muted&quot;&gt;(range ${pb.high ?? &#x27;—&#x27;} – ${pb.low ?? &#x27;never&#x27;} months)&lt;/span&gt;&lt;/p&gt;
+${couplingTable ? `&lt;h3&gt;Coupling between repos&lt;/h3&gt;&lt;div class=&quot;table-wrap&quot;&gt;${couplingTable}&lt;/div&gt;` : &#x27;&#x27;}
+&lt;h3&gt;External dependencies to align first&lt;/h3&gt;
+&lt;div class=&quot;table-wrap&quot;&gt;${conflicts}&lt;/div&gt;
+${plan ? `&lt;h3&gt;Migration plan&lt;/h3&gt;&lt;div class=&quot;plan&quot;&gt;${markdownToHtml(plan.replace(/^\s*#{1,6}\s*Migration plan\s*\n/i, &#x27;&#x27;))}&lt;/div&gt;` : &#x27;&#x27;}
+
+&lt;h2&gt;Assumptions&lt;/h2&gt;
+&lt;div class=&quot;table-wrap&quot;&gt;${assumptions}&lt;/div&gt;
+&lt;div class=&quot;table-wrap&quot;&gt;${repoTable}&lt;/div&gt;
+
+&lt;footer&gt;Generated ${esc(r.generatedAt)} by the polyrepo-tax skill. Full data: polyrepo-tax-report.json.&lt;/footer&gt;
+&lt;/main&gt;
+&lt;div id=&quot;tip&quot; role=&quot;tooltip&quot;&gt;&lt;/div&gt;
+&lt;script&gt;
+(() =&gt; {
+  const tip = document.getElementById(&#x27;tip&#x27;);
+  const show = (el, x, y) =&gt; {
+    tip.textContent = el.dataset.tip;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - w - 8)) + &#x27;px&#x27;;
+    tip.style.top = Math.max(8, y - h - 12) + &#x27;px&#x27;;
+    tip.style.opacity = 1;
+  };
+  const hide = () =&gt; { tip.style.opacity = 0; };
+  for (const el of document.querySelectorAll(&#x27;[data-tip]&#x27;)) {
+    el.addEventListener(&#x27;pointermove&#x27;, (ev) =&gt; show(el, ev.clientX, ev.clientY));
+    el.addEventListener(&#x27;pointerleave&#x27;, hide);
+    el.addEventListener(&#x27;focus&#x27;, () =&gt; { const b = el.getBoundingClientRect(); show(el, b.left + 16, b.top); });
+    el.addEventListener(&#x27;blur&#x27;, hide);
+  }
+  const buttons = document.querySelectorAll(&#x27;.filters button&#x27;);
+  for (const btn of buttons) btn.addEventListener(&#x27;click&#x27;, () =&gt; {
+    for (const b of buttons) b.setAttribute(&#x27;aria-pressed&#x27;, String(b === btn));
+    for (const card of document.querySelectorAll(&#x27;#bugs .bug&#x27;)) card.hidden = btn.dataset.filter !== &#x27;all&#x27; &amp;&amp; card.dataset.conf !== btn.dataset.filter;
+  });
+})();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+`;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const argv = process.argv.slice(2);
+  const opt = (n) =&gt; { const i = argv.indexOf(n); return i &gt;= 0 ? argv[i + 1] : undefined; };
+  const input = argv.find((a, i) =&gt; !a.startsWith(&#x27;--&#x27;) &amp;&amp; ![&#x27;--plan&#x27;, &#x27;--out&#x27;].includes(argv[i - 1]));
+  if (!input) { console.error(&#x27;usage: render-html.mjs &lt;polyrepo-tax-report.json&gt; [--plan migration-plan.md] [--out report.html]&#x27;); process.exit(2); }
+  const report = JSON.parse(fs.readFileSync(input, &#x27;utf8&#x27;));
+  const planPath = opt(&#x27;--plan&#x27;) ?? path.join(path.dirname(input), &#x27;migration-plan.md&#x27;);
+  const plan = fs.existsSync(planPath) ? fs.readFileSync(planPath, &#x27;utf8&#x27;) : undefined;
+  const out = opt(&#x27;--out&#x27;) ?? path.join(path.dirname(input), &#x27;polyrepo-tax-report.html&#x27;);
+  fs.writeFileSync(out, renderHtml(report, { plan }));
+  console.log(`wrote ${out}${plan ? ` (with ${path.basename(planPath)})` : &#x27;&#x27;}`);
+}</pre>
+  <h3 id="mine">Make it yours, by voice or by typing</h3>
+  <p class="mut">Anything you write here is added at the end of the prompt when you copy it. It stays on this device.</p>
+  <div id="cz"></div>
+  <div class="btns"><button class="btn" type="button" data-copyl data-copym>Copy prompt</button><button class="btn ghost" type="button" data-save>Save to My prompts</button></div>
+  <p class="mut">Not reviewed by <a href="/council/">the council</a> yet. Read a prompt before you paste it.</p>
+ </div>
+</section>
+<section class="sec share" id="improve" aria-labelledby="imp-h">
+ <div class="wrap">
+  <h2 id="imp-h">Improve this prompt</h2>
+  <p class="lead">No account needed. Paste your version on the left. On the right, just talk about it: what it does better and which pitfalls it fixes.</p>
+  <div class="btns"><button class="btn ghost" type="button" id="startfrom">Start from this prompt</button></div>
+  <div class="pane2">
+ <div class="pane"><label class="lbl" for="imp-p">Your version of this prompt</label><textarea class="ta" id="imp-p" placeholder="Paste your version here, or press Start from this prompt."></textarea></div>
+ <div class="pane"><label class="lbl" for="imp-t">Talk about it</label><textarea class="ta talk" id="imp-t" placeholder="What does your version do better? Which pitfalls does it fix?"></textarea><div class="microw"><button class="mic" type="button" data-mic="imp-t" data-st="imp-st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><p class="st" id="imp-st" role="status" aria-live="polite">Tap the microphone, wait half a second, then talk. Or type.</p></div></div>
+</div>
+<div id="imp-sub"></div>
+
+  <p class="mut">Improvements are published under CC BY 4.0. Do not paste anything private.</p>
+ </div>
+</section>
+</main>
+<footer class="foot">
+ <div class="wrap">
+  <h2>claudebomb</h2>
+  <p class="mut">Our own prompts are free to use, share, and change under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>: credit claudebomb.com. Prompts in the <a href="/library/">open library</a> keep their own licence, shown on each page. Source and every change on <a href="https://github.com/AtlasJumped/claudebomb.com">GitHub</a>.</p>
+  <p class="mut">Part of the <a href="https://elevat.ing">elevat.ing family of websites</a>.</p>
+  <p class="mut">Prompts give general help, not legal, medical, or financial advice. Read a prompt before you paste it, and check what your AI does.</p>
+ </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="/assets/cb.js?v=7"></script>
+<script src="/assets/cb-config.js?v=1"></script>
+<script src="/assets/cb2.js?v=2"></script>
+<script src="/assets/cb-account.js?v=4"></script>
+<script src="/assets/cb-boom.js?v=1"></script>
+<script>
+(function(){var C=window.CB,T=document.getElementById('pt').textContent,K='pc/polyrepo-tax',TI="Polyrepo Tax";
+var CZ=C.custom(document.getElementById('cz'),{id:'l-'+K});function full(){return T.replace(/\s+$/,'')+CZ.text()}
+window.CB_PROMPT=full;var AB=document.getElementById('act');if(AB)AB.setAttribute('data-act','l-'+K);
+Array.prototype.forEach.call(document.querySelectorAll('[data-copyl]'),function(b){b.addEventListener('click',function(){C.copyText(full()).then(C.copied)})});
+Array.prototype.forEach.call(document.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){C.save({id:'l-'+K,title:TI,url:'/l/'+K+'/',text:full()});C.toast('Saved to My prompts on this device.')})});
+var ip=document.getElementById('imp-p'),it=document.getElementById('imp-t');C.keep(ip,'cb-imp-p-'+K);C.keep(it,'cb-imp-t-'+K);
+document.getElementById('startfrom').addEventListener('click',function(){ip.value=T;ip.dispatchEvent(new Event('input'));ip.focus()});
+C.submitPair(document.getElementById('imp-sub'),{kind:'prompt improvement',empty:'Paste your version, or talk about it, first.',text:function(){var a=ip.value.trim(),b=it.value.trim();if(!a&&!b)return'';return'Improvement for library prompt: '+TI+' (https://claudebomb.com/l/'+K+'/)\n\nWhat they said:\n'+(b||'(nothing)')+'\n\nTheir version:\n'+(a||'(none pasted)')},details:function(){return{library:K}},onSent:function(){ip.value=it.value='';C.ls('cb-imp-p-'+K,null);C.ls('cb-imp-t-'+K,null)}});
+})();
+</script>
+<script src="/assets/cb-act.js?v=5"></script>
+<script src="/assets/cb-gate.js?v=3"></script>
+<script src="/v6/funsies.js?v=1" defer></script>
+<script src="/hmr-dock.js?v=6.10.2" data-site="claudebomb.com" defer></script>
+</body></html>

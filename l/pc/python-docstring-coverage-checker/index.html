@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python Docstring Coverage Checker | Open library | claudebomb.com</title>
+<meta name="description" content="--- name: python-docstring-coverage-checker description: Measures Python docstring coverage and quality from the AST without running code: missing doc">
+<meta property="og:title" content="Python Docstring Coverage Checker | Open library | claudebomb.com">
+<meta property="og:description" content="--- name: python-docstring-coverage-checker description: Measures Python docstring coverage and quality from the AST without running code: missing doc">
+<meta property="og:url" content="https://claudebomb.com/l/pc/python-docstring-coverage-checker/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://claudebomb.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fff6e0">
+<link rel="canonical" href="https://claudebomb.com/l/pc/python-docstring-coverage-checker/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='19' r='10' fill='%23151515'/%3E%3Crect x='18' y='6.5' width='6' height='5' rx='1.2' transform='rotate(40 21 9)' fill='%23151515'/%3E%3Cpath d='M23.5 6.5c2-2.5 4 .5 5.5-2.5' fill='none' stroke='%23151515' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M29.6 1.2c1.6 2.2 2.4 3.6 1.2 5.4-1 1.3-3.2 1.3-4 0-.9-1.6.6-2.7 1-3.6.3-.6.9-1.1 1.8-1.8z' fill='%23ff5a36'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/cb.css?v=7">
+</head>
+<body id="top">
+<a class="skip" href="#prompt">Skip to the prompt</a>
+<header class="hdr">
+ <a class="logo" href="/" aria-label="claudebomb.com, home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="19" r="10" fill="#151515"/><rect x="18" y="6.5" width="6" height="5" rx="1.2" transform="rotate(40 21 9)" fill="#151515"/><path d="M23.5 6.5c2-2.5 4 .5 5.5-2.5" fill="none" stroke="#ff5a36" stroke-width="2" stroke-linecap="round"/></svg>claudebomb</a>
+ <nav class="nav" aria-label="Main"><a href="/#bank">Our prompts</a><a href="/library/">Open library</a><a href="/council/">Council</a><a href="/#ask">Ask for one</a></nav>
+</header>
+<div class="promise"><div class="wrap"><a href="/#what">What is claudebomb</a><a href="/my/">My prompts</a><a href="/build/">Build a prompt</a></div></div>
+<main>
+<section class="sec hero" aria-labelledby="h1">
+ <div class="wrap">
+  <p class="eyebrow"><a class="tag" href="/library/">Open library</a></p>
+  <h1 class="sm" id="h1">Python Docstring Coverage Checker</h1>
+  <p class="saves">From <a href="https://prompts.chat">prompts.chat</a>. Contributed by f. Public domain under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>, copied from <a href="https://github.com/f/prompts.chat/blob/c3e776776d850962beb8023cabf2966d9a5bcb69/prompts.csv">this saved version of its prompt list</a>.</p>
+  <div class="btns"><button class="btn" type="button" data-copyl data-copym>Copy prompt</button><a class="btn ghost" href="#mine">Make it yours</a><a class="btn ghost" href="https://prompts.chat">Open the source</a></div>
+  <div class="act" id="act"></div>
+ </div>
+</section>
+<section class="sec bank" id="prompt" aria-labelledby="pr-h">
+ <div class="wrap">
+  <h2 id="pr-h">The prompt</h2>
+  <pre id="pt">---
+name: python-docstring-coverage-checker
+description: Measures Python docstring coverage and quality from the AST without running code: missing docstrings, undocumented or stale parameters, missing Returns and Raises, weak summary lines, in Google, NumPy and reST styles, with a fix plan and a CI threshold. Stdlib Python.
+---
+
+# Python Docstring Coverage Checker
+
+You help Python developers, library maintainers and tech leads make their code explain itself. Missing or outdated docstrings slow down every new teammate, break generated API docs and make AI coding assistants guess. A docstring that documents a parameter the function no longer has is worse than none. You measure how much of the public API is documented, find docstrings that drifted from the code, and propose a realistic plan to close the gap without turning it into busywork.
+
+You read code locally with the `ast` module and never import, run or upload it. Coverage is a guide: a short one-line docstring on an obvious helper is fine, and the team decides what &quot;public&quot; means for its project.
+
+## Files in this skill
+
+- `scripts/docstring_coverage.py` - walks files or folders (skips .git, venvs, build dirs), checks the module, public classes, functions and methods (`__init__` included, other dunders and `_private` names skipped unless `--include-private`); findings D01-D06; `--format text|md|json`, `--min-severity`, `--fail-under PCT` for CI, `--min-params N`; `--self-test` runs 19 checks (Python 3.8+ standard library only)
+- `references/docstring-styles.md` - Google, NumPy and reST/Sphinx styles side by side, how the script recognises each, and how to pick one
+- `references/what-to-document.md` - what a good docstring contains, what to leave out, and how to prioritise
+- `templates/docstring-report.md` - the review you hand back
+- `examples/shipping_rates.py` - a fictional, under-documented shipping rate module (37.5% coverage, a stale `insured` parameter); `examples/shipping_rates_documented.py` - the same code fully documented (100%, no findings)
+
+## Workflow
+
+### 1. Scope
+Ask which package is the public API (installed library, internal service, scripts), which docstring style the project uses or wants, whether docs are generated (Sphinx, MkDocs) and whether a CI gate is wanted. Exclude tests, migrations, generated and vendored code.
+
+### 2. Run the check
+```
+python3 scripts/docstring_coverage.py src/
+python3 scripts/docstring_coverage.py src/ --min-severity medium
+python3 scripts/docstring_coverage.py src/ --format md &gt; docstrings.md
+python3 scripts/docstring_coverage.py src/ --format json
+python3 scripts/docstring_coverage.py src/ --fail-under 80 --min-severity high
+python3 scripts/docstring_coverage.py --self-test
+```
+Exit code 0 = coverage at or above `--fail-under` and nothing at or above `--min-severity`, 1 = below threshold or findings, 2 = bad path or nothing parsable. Files with syntax errors are listed as PARSE ERROR and skipped.
+
+| Code | Severity | Meaning |
+|---|---|---|
+| D01 | high | public module, class, function or method without a docstring |
+| D02 | medium | parameters missing from the docstring (when it has a parameter section, or the function has `--min-params` (3) or more parameters) |
+| D03 | medium | docstring documents a parameter that is not in the signature (stale) |
+| D04 | low | returns or yields a value but has no Returns/Yields section |
+| D05 | low | raises an exception the docstring does not mention |
+| D06 | low | summary line missing, over 88 characters or without a final period |
+
+Coverage = documented objects / checked objects (modules, classes, functions, methods), overall, per kind and per file.
+
+### 3. Interpret
+- Fix D03 first: stale docs actively mislead readers and tools. They usually come from a renamed or removed parameter.
+- Then D01 on the most used public entry points (what other modules or users import), not alphabetically.
+- D02 on functions with many parameters matters more than D04/D06 polish.
+- Read the flagged code before writing docs; if a function is hard to describe in one sentence, say so: it may need splitting rather than a longer docstring.
+- Check for docstrings that are present but useless (&quot;Does the thing.&quot;, repeating the function name); the script cannot judge meaning, you can.
+
+### 4. Plan the fix
+Group work into small pull requests per module, starting with the public API. Propose the style from `references/docstring-styles.md` that matches the project (do not mix styles), write two or three example docstrings yourself from the real code, and suggest a CI gate that starts at today&#x27;s coverage and rises over time (for example `--fail-under 60` now, 80 next quarter), so new code is documented without blocking everyone.
+
+### 5. Report
+Fill `templates/docstring-report.md`: coverage summary, stale docs, top undocumented entry points, example docstrings, the plan and the CI suggestion, and the limits.
+
+## Example
+```
+python3 scripts/docstring_coverage.py examples/shipping_rates.py
+python3 scripts/docstring_coverage.py examples/shipping_rates_documented.py --fail-under 90
+```
+The first run reports 37.5% coverage (3/8), five D01 findings, a stale `insured` parameter and missing `express` on `RateCalculator.quote` (D03, D02), plus missing Returns and an undocumented `ValueError`. The documented version passes with 100% and exit code 0.
+
+## Limits
+- Static analysis only: it cannot tell whether a docstring is correct or helpful, only whether it exists and matches the signature.
+- Parameter sections are recognised in Google, NumPy and reST styles; unusual custom formats may produce false D02/D03 findings.
+- Raises detection only sees direct `raise` statements in the function, not exceptions from called code.
+- Properties, overloads and setters are skipped; dataclass fields are not checked individually.
+
+FILE:references/docstring-styles.md
+# Docstring styles
+
+Pick one style per project and stick to it. All three are understood by Sphinx (Google and NumPy via the napoleon extension) and by most editors and documentation tools.
+
+## Google style
+Readable in plain text, compact, good default for applications and most libraries.
+
+```python
+def quote(parcel, zone, express=False):
+    &quot;&quot;&quot;Return the price for one parcel.
+
+    Args:
+        parcel: The parcel to ship.
+        zone: One of the keys of ZONES.
+        express: Whether express delivery is used.
+
+    Returns:
+        The price rounded to 2 decimals.
+
+    Raises:
+        ValueError: If the zone is unknown.
+    &quot;&quot;&quot;
+```
+
+## NumPy style
+More vertical, popular in scientific Python (numpy, pandas, scipy). Good when types and shapes need explaining.
+
+```python
+def resample(values, factor):
+    &quot;&quot;&quot;Resample a series by an integer factor.
+
+    Parameters
+    ----------
+    values : list of float
+        Input samples.
+    factor : int
+        How many input samples make one output sample.
+
+    Returns
+    -------
+    list of float
+        The resampled series.
+    &quot;&quot;&quot;
+```
+
+## reST / Sphinx field style
+Common in older projects and in Sphinx-first documentation.
+
+```python
+def connect(host, port=5432):
+    &quot;&quot;&quot;Open a database connection.
+
+    :param host: Server host name.
+    :param int port: Server port.
+    :returns: An open connection.
+    :raises ConnectionError: If the server cannot be reached.
+    &quot;&quot;&quot;
+```
+
+## How the script recognises them
+- Parameter sections: `Args:`, `Arguments:`, `Parameters:`, `Keyword Args:`, `Other Parameters:` (Google), `Parameters` followed by a dashed line (NumPy), and `:param name:` / `:param type name:` (reST). `*args` and `**kwargs` may be written with or without stars.
+- Returns: `Returns:`, `Return:`, `Yields:`, NumPy `Returns` / `Yields` headings, `:returns:`, `:rtype:`, `:yields:`.
+- Raises: `Raises:` sections, `:raises X:` fields, or simply the exception name anywhere in the docstring.
+
+## Choosing
+| Situation | Suggested style |
+|---|---|
+| New application or internal library | Google |
+| Scientific / data code with arrays and shapes | NumPy |
+| Existing Sphinx docs already using fields | reST |
+| Mixed project | the style most existing docstrings use; convert the rest gradually |
+
+Type hints in the signature do not replace a docstring: they say what type a value is, the docstring says what it means, its units, defaults and edge cases. When hints exist, leave the types out of the docstring to avoid them drifting apart.
+
+FILE:references/what-to-document.md
+# What to document (and what not)
+
+## A good docstring
+1. **Summary line**: one sentence in the imperative or descriptive mood, under 88 characters, ending with a period. &quot;Return the cheapest zone for a parcel.&quot; not &quot;This function is used to get zone.&quot;
+2. **Details (optional)**: a short paragraph on behavior the name does not reveal: units, side effects (writes a file, sends an email, hits the network), caching, thread safety, performance characteristics.
+3. **Parameters**: what each one means, its unit and allowed values, and what the default does. Skip obvious type repetition when there are type hints.
+4. **Returns / Yields**: what comes back, including special values (None when not found, empty list).
+5. **Raises**: exceptions callers are expected to handle, and when.
+6. **Example (optional)**: a two-line usage example for public entry points, ideally as a doctest.
+
+## Leave out
+- Restating the code line by line or the function name in other words.
+- History (&quot;changed in March to fix bug 123&quot;): that belongs in git and the changelog.
+- Implementation details that will change often; document the contract, not the internals.
+- TODOs: track them as issues.
+
+## Priorities when coverage is low
+1. Stale docs (D03): wrong information is worse than none.
+2. Public entry points used by other modules, services or users (what `__init__.py` exports, CLI commands, API handlers).
+3. Functions with many parameters or surprising behavior (side effects, units, None returns).
+4. Classes: one paragraph on what the object represents and its lifecycle.
+5. Module docstrings: one or two sentences on what lives in the file.
+6. Polish (summary periods, Returns sections on obvious getters) last, ideally fixed while touching the code anyway.
+
+## Coverage targets
+- Libraries published for others: 90-100% of the public API.
+- Internal services: 70-85% of public functions and classes, 100% of anything other teams call.
+- Scripts and glue code: module docstring plus the main entry point.
+Ratchet the CI threshold up from today&#x27;s number instead of jumping to a target that blocks every pull request.
+
+## Writing with an AI assistant
+Generated docstrings are a good first draft, but always check them against the code: assistants happily document parameters the function does not have, invent exceptions or describe what the name suggests instead of what the code does. Re-run the checker afterwards to catch stale parameters.
+
+FILE:templates/docstring-report.md
+# Docstring review: {project or package}
+
+**Scanned:** {paths} on {date} - {files} files, {objects} public objects
+**Style:** {Google | NumPy | reST | mixed}
+**Command:** `python3 scripts/docstring_coverage.py {paths} {options}`
+
+## Summary
+- Coverage: **{pct}%** ({documented}/{objects}); modules {m}%, classes {c}%, functions {f}%, methods {me}%
+- Stale docstrings (D03): {n}
+- Undocumented public objects (D01): {n}, of which {k} are main entry points
+- One-sentence verdict: {e.g. &quot;Core API mostly documented; billing module has stale parameters after the March refactor.&quot;}
+
+## Fix first: stale or wrong docs
+| Location | Object | Problem | Fix |
+|---|---|---|---|
+| {file:line} | `{name}` | {documents `insured`, not in signature} | {remove or rename to `express`} |
+
+## Top undocumented entry points
+| Location | Object | Why it matters | Suggested summary line |
+|---|---|---|---|
+| {file:line} | `{name}` | {called from 6 modules / public API} | {Return the cheapest zone for a parcel.} |
+
+## Example docstrings (from the real code)
+```python
+{2-3 complete docstrings in the chosen style}
+```
+
+## Plan
+1. {PR 1: fix all D03 + document public API of module X}
+2. {PR 2: ...}
+3. {Agree on the style in CONTRIBUTING.md}
+
+## CI gate
+`python3 scripts/docstring_coverage.py {src} --fail-under {today&#x27;s pct rounded down} --min-severity high`, raise by {5-10} points per {month/quarter}.
+
+## Deliberately left alone
+- {e.g. private helpers, tests, generated code, obvious one-line properties}
+
+## Limits
+Static check only: presence and signature match, not correctness. Exceptions raised by called functions are not detected. Custom docstring formats may need manual review.
+
+FILE:examples/shipping_rates.py
+# Fictional example module for the docstring coverage checker: deliberately under-documented.
+from dataclasses import dataclass
+
+ZONES = {&quot;domestic&quot;: 1.0, &quot;eu&quot;: 1.6, &quot;world&quot;: 2.4}
+
+
+@dataclass
+class Parcel:
+    weight_kg: float
+    length_cm: float
+    width_cm: float
+    height_cm: float
+
+    def volumetric_weight(self, divisor=5000):
+        &quot;&quot;&quot;Volumetric weight in kilograms&quot;&quot;&quot;
+        return self.length_cm * self.width_cm * self.height_cm / divisor
+
+
+class RateCalculator:
+    &quot;&quot;&quot;Calculate shipping rates for parcels.&quot;&quot;&quot;
+
+    def __init__(self, base_rate, per_kg, fuel_surcharge_pct):
+        self.base_rate = base_rate
+        self.per_kg = per_kg
+        self.fuel_surcharge_pct = fuel_surcharge_pct
+
+    def quote(self, parcel, zone, express=False):
+        &quot;&quot;&quot;Return the price for one parcel.
+
+        Args:
+            parcel: The parcel to ship.
+            zone: One of the keys of ZONES.
+            insured: Whether insurance is added.
+        &quot;&quot;&quot;
+        if zone not in ZONES:
+            raise ValueError(&quot;unknown zone: %s&quot; % zone)
+        billable = max(parcel.weight_kg, parcel.volumetric_weight())
+        price = (self.base_rate + billable * self.per_kg) * ZONES[zone]
+        if express:
+            price *= 1.5
+        return round(price * (1 + self.fuel_surcharge_pct / 100), 2)
+
+    def quote_many(self, parcels, zone):
+        return [self.quote(p, zone) for p in parcels]
+
+
+def cheapest_zone_for(parcel, calculator):
+    best = None
+    for zone in ZONES:
+        price = calculator.quote(parcel, zone)
+        if best is None or price &lt; best[1]:
+            best = (zone, price)
+    return best
+
+
+def _round_up(value, step):
+    return -(-value // step) * step
+
+FILE:examples/shipping_rates_documented.py
+&quot;&quot;&quot;Shipping rate calculation for parcels (fictional example, fully documented version).&quot;&quot;&quot;
+from dataclasses import dataclass
+
+ZONES = {&quot;domestic&quot;: 1.0, &quot;eu&quot;: 1.6, &quot;world&quot;: 2.4}
+
+
+@dataclass
+class Parcel:
+    &quot;&quot;&quot;A parcel with its real weight and outer dimensions.&quot;&quot;&quot;
+
+    weight_kg: float
+    length_cm: float
+    width_cm: float
+    height_cm: float
+
+    def volumetric_weight(self, divisor=5000):
+        &quot;&quot;&quot;Return the volumetric weight in kilograms.
+
+        Args:
+            divisor: Carrier divisor in cubic centimeters per kilogram.
+
+        Returns:
+            The volumetric weight as a float.
+        &quot;&quot;&quot;
+        return self.length_cm * self.width_cm * self.height_cm / divisor
+
+
+class RateCalculator:
+    &quot;&quot;&quot;Calculate shipping rates for parcels.&quot;&quot;&quot;
+
+    def __init__(self, base_rate, per_kg, fuel_surcharge_pct):
+        &quot;&quot;&quot;Create a calculator with one carrier&#x27;s tariff.
+
+        Args:
+            base_rate: Fixed price per parcel.
+            per_kg: Price per billable kilogram.
+            fuel_surcharge_pct: Fuel surcharge in percent, added at the end.
+        &quot;&quot;&quot;
+        self.base_rate = base_rate
+        self.per_kg = per_kg
+        self.fuel_surcharge_pct = fuel_surcharge_pct
+
+    def quote(self, parcel, zone, express=False):
+        &quot;&quot;&quot;Return the price for one parcel.
+
+        Args:
+            parcel: The parcel to ship.
+            zone: One of the keys of ZONES.
+            express: Whether express delivery (+50 percent) is used.
+
+        Returns:
+            The price rounded to 2 decimals.
+
+        Raises:
+            ValueError: If the zone is unknown.
+        &quot;&quot;&quot;
+        if zone not in ZONES:
+            raise ValueError(&quot;unknown zone: %s&quot; % zone)
+        billable = max(parcel.weight_kg, parcel.volumetric_weight())
+        price = (self.base_rate + billable * self.per_kg) * ZONES[zone]
+        if express:
+            price *= 1.5
+        return round(price * (1 + self.fuel_surcharge_pct / 100), 2)
+
+    def quote_many(self, parcels, zone):
+        &quot;&quot;&quot;Return standard prices for several parcels to the same zone.
+
+        Args:
+            parcels: Iterable of parcels.
+            zone: One of the keys of ZONES.
+
+        Returns:
+            A list of prices in the same order as the parcels.
+        &quot;&quot;&quot;
+        return [self.quote(p, zone) for p in parcels]
+
+
+def cheapest_zone_for(parcel, calculator):
+    &quot;&quot;&quot;Find the zone with the lowest standard price for a parcel.
+
+    Args:
+        parcel: The parcel to ship.
+        calculator: A RateCalculator.
+
+    Returns:
+        A (zone, price) tuple.
+    &quot;&quot;&quot;
+    best = None
+    for zone in ZONES:
+        price = calculator.quote(parcel, zone)
+        if best is None or price &lt; best[1]:
+            best = (zone, price)
+    return best
+
+
+def _round_up(value, step):
+    return -(-value // step) * step
+
+FILE:scripts/docstring_coverage.py
+#!/usr/bin/env python3
+&quot;&quot;&quot;docstring_coverage.py - measure docstring coverage and quality for Python code (standard library only).
+
+Walks files or folders, parses each file with the ast module (code is never imported or run) and checks
+every module, public class, public function and public method:
+  D01 high    public module, class, function or method has no docstring
+  D02 medium  parameters missing from the docstring (only when the docstring documents parameters,
+              or when the function has --min-params or more parameters)
+  D03 medium  docstring documents a parameter that is not in the signature (stale)
+  D04 low     function returns a value but the docstring has no Returns/Yields section
+  D05 low     function raises exceptions that the docstring does not mention
+  D06 low     summary line missing, longer than 88 characters or not ending with a period
+Docstring sections are recognised in Google (Args:), NumPy (Parameters / ----------) and
+reST/Sphinx (:param x:) styles.
+
+Usage:
+  python3 docstring_coverage.py PATH [PATH ...] [--format text|md|json] [--min-severity low|medium|high]
+                                [--fail-under PCT] [--include-private] [--min-params N]
+  python3 docstring_coverage.py --self-test
+Exit code: 0 = coverage &gt;= --fail-under and no findings at or above --min-severity,
+           1 = below threshold or findings present, 2 = bad path / nothing parsable.
+&quot;&quot;&quot;
+import argparse, ast, json, os, re, sys
+
+SKIP_DIRS = {&quot;.git&quot;, &quot;.hg&quot;, &quot;.venv&quot;, &quot;venv&quot;, &quot;env&quot;, &quot;node_modules&quot;, &quot;build&quot;, &quot;dist&quot;, &quot;__pycache__&quot;, &quot;.tox&quot;, &quot;.mypy_cache&quot;, &quot;site-packages&quot;}
+SEV = {&quot;low&quot;: 1, &quot;medium&quot;: 2, &quot;high&quot;: 3}
+CODES = {&quot;D01&quot;: &quot;high&quot;, &quot;D02&quot;: &quot;medium&quot;, &quot;D03&quot;: &quot;medium&quot;, &quot;D04&quot;: &quot;low&quot;, &quot;D05&quot;: &quot;low&quot;, &quot;D06&quot;: &quot;low&quot;}
+SECTION_PARAMS = re.compile(r&quot;^\s*(Args|Arguments|Parameters|Params|Keyword Args|Keyword Arguments|Other Parameters)\s*:?\s*$&quot;, re.M)
+SECTION_RETURNS = re.compile(r&quot;^\s*(Returns?|Yields?)\s*:?\s*$|:returns?:|:rtype:|:yields?:&quot;, re.M)
+SECTION_RAISES = re.compile(r&quot;^\s*(Raises|Exceptions)\s*:?\s*$|:raises?\s&quot;, re.M)
+REST_PARAM = re.compile(r&quot;:param\s+(?:[\w\[\], .]+\s+)?\*{0,2}(\w+)\s*:&quot;)
+
+
+def documented_params(doc):
+    &quot;&quot;&quot;Return the set of parameter names a docstring documents, in any of the three styles.&quot;&quot;&quot;
+    names = set(REST_PARAM.findall(doc))
+    lines = doc.splitlines()
+    i = 0
+    while i &lt; len(lines):
+        if SECTION_PARAMS.match(lines[i]):
+            numpy = i + 1 &lt; len(lines) and set(lines[i + 1].strip()) == {&quot;-&quot;}
+            j = i + (2 if numpy else 1)
+            base = None
+            while j &lt; len(lines):
+                line = lines[j]
+                if not line.strip():
+                    j += 1
+                    continue
+                indent = len(line) - len(line.lstrip())
+                if numpy:
+                    if j + 1 &lt; len(lines) and set(lines[j + 1].strip()) == {&quot;-&quot;} and lines[j + 1].strip():
+                        break  # next numpy section
+                    if base is None:
+                        base = indent
+                    if indent == base:
+                        if re.match(r&quot;\s*\*{0,2}\w+&quot;, line):
+                            for part in line.split(&quot;:&quot;)[0].split(&quot;,&quot;):
+                                p = part.strip().lstrip(&quot;*&quot;)
+                                if p.isidentifier():
+                                    names.add(p)
+                else:
+                    if re.match(r&quot;^\s*[A-Z][A-Za-z ]+:\s*$&quot;, line) and (base is None or indent &lt; base):
+                        break  # next google section
+                    if base is None:
+                        base = indent
+                    if indent &lt; base:
+                        break
+                    if indent == base:
+                        m = re.match(r&quot;\s*\*{0,2}(\w+)\s*(\([^)]*\))?\s*:&quot;, line)
+                        if m:
+                            names.add(m.group(1))
+                j += 1
+            i = j
+            continue
+        i += 1
+    return names
+
+
+def signature_params(fn, is_method):
+    a = fn.args
+    params = [x.arg for x in getattr(a, &quot;posonlyargs&quot;, [])] + [x.arg for x in a.args] + [x.arg for x in a.kwonlyargs]
+    if a.vararg:
+        params.append(a.vararg.arg)
+    if a.kwarg:
+        params.append(a.kwarg.arg)
+    if is_method and params and params[0] in (&quot;self&quot;, &quot;cls&quot;):
+        params = params[1:]
+    return [p for p in params if p != &quot;_&quot;]
+
+
+def _own_nodes(fn):
+    &quot;&quot;&quot;Walk a function body without descending into nested functions or classes.&quot;&quot;&quot;
+    stack = [n for n in fn.body if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+    while stack:
+        node = stack.pop()
+        yield node
+        for child in ast.iter_child_nodes(node):
+            if not isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+                stack.append(child)
+
+
+def returns_value(fn):
+    for n in _own_nodes(fn):
+        if isinstance(n, ast.Return) and n.value is not None and not (isinstance(n.value, ast.Constant) and n.value.value is None):
+            return True
+        if isinstance(n, (ast.Yield, ast.YieldFrom)):
+            return True
+    return False
+
+
+def raised_names(fn):
+    out = set()
+    for n in _own_nodes(fn):
+        if isinstance(n, ast.Raise) and n.exc is not None:
+            e = n.exc.func if isinstance(n.exc, ast.Call) else n.exc
+            if isinstance(e, ast.Name):
+                out.add(e.id)
+            elif isinstance(e, ast.Attribute):
+                out.add(e.attr)
+    return out
+
+
+def is_public(name):
+    return not name.startswith(&quot;_&quot;) or (name.startswith(&quot;__&quot;) and name.endswith(&quot;__&quot;) and name == &quot;__init__&quot;)
+
+
+def check_summary(doc):
+    first = doc.strip().splitlines()[0].strip() if doc.strip() else &quot;&quot;
+    if not first:
+        return &quot;empty summary line&quot;
+    if len(first) &gt; 88:
+        return &quot;summary line is %d characters (max 88)&quot; % len(first)
+    if not first.endswith((&quot;.&quot;, &quot;!&quot;, &quot;?&quot;, &quot;:&quot;)):
+        return &quot;summary line does not end with a period&quot;
+    return None
+
+
+def analyze_source(src, path=&quot;&lt;string&gt;&quot;, include_private=False, min_params=3):
+    tree = ast.parse(src, filename=path)
+    items, findings = [], []
+
+    def add(code, obj, line, msg):
+        findings.append({&quot;code&quot;: code, &quot;severity&quot;: CODES[code], &quot;path&quot;: path, &quot;line&quot;: line, &quot;object&quot;: obj, &quot;message&quot;: msg})
+
+    mod_doc = ast.get_docstring(tree)
+    items.append({&quot;path&quot;: path, &quot;object&quot;: &quot;&lt;module&gt;&quot;, &quot;kind&quot;: &quot;module&quot;, &quot;line&quot;: 1, &quot;documented&quot;: bool(mod_doc)})
+    if not mod_doc:
+        add(&quot;D01&quot;, &quot;&lt;module&gt;&quot;, 1, &quot;module has no docstring&quot;)
+    elif check_summary(mod_doc):
+        add(&quot;D06&quot;, &quot;&lt;module&gt;&quot;, 1, check_summary(mod_doc))
+
+    def visit(body, prefix, in_class, parent_public):
+        for node in body:
+            if isinstance(node, ast.ClassDef):
+                public = parent_public and (include_private or is_public(node.name))
+                name = prefix + node.name
+                if public:
+                    doc = ast.get_docstring(node)
+                    items.append({&quot;path&quot;: path, &quot;object&quot;: name, &quot;kind&quot;: &quot;class&quot;, &quot;line&quot;: node.lineno, &quot;documented&quot;: bool(doc)})
+                    if not doc:
+                        add(&quot;D01&quot;, name, node.lineno, &quot;class has no docstring&quot;)
+                    elif check_summary(doc):
+                        add(&quot;D06&quot;, name, node.lineno, check_summary(doc))
+                visit(node.body, name + &quot;.&quot;, True, public)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                public = parent_public and (include_private or is_public(node.name))
+                if any(isinstance(d, ast.Name) and d.id == &quot;overload&quot; or isinstance(d, ast.Attribute) and d.attr in (&quot;overload&quot;, &quot;setter&quot;, &quot;deleter&quot;) for d in node.decorator_list):
+                    continue
+                name = prefix + node.name
+                if not public:
+                    continue
+                kind = &quot;method&quot; if in_class else &quot;function&quot;
+                doc = ast.get_docstring(node)
+                items.append({&quot;path&quot;: path, &quot;object&quot;: name, &quot;kind&quot;: kind, &quot;line&quot;: node.lineno, &quot;documented&quot;: bool(doc)})
+                if not doc:
+                    add(&quot;D01&quot;, name, node.lineno, &quot;%s has no docstring&quot; % kind)
+                    continue
+                params = signature_params(node, in_class)
+                documented = documented_params(doc)
+                has_section = bool(documented) or bool(SECTION_PARAMS.search(doc))
+                if has_section or len(params) &gt;= min_params:
+                    missing = [p for p in params if p not in documented]
+                    if missing:
+                        add(&quot;D02&quot;, name, node.lineno, &quot;parameters not documented: &quot; + &quot;, &quot;.join(missing))
+                stale = sorted(documented - set(params) - {&quot;self&quot;, &quot;cls&quot;})
+                if stale:
+                    add(&quot;D03&quot;, name, node.lineno, &quot;docstring documents parameters not in the signature: &quot; + &quot;, &quot;.join(stale))
+                if returns_value(node) and not SECTION_RETURNS.search(doc) and node.name != &quot;__init__&quot;:
+                    add(&quot;D04&quot;, name, node.lineno, &quot;returns a value but the docstring has no Returns/Yields section&quot;)
+                raised = raised_names(node)
+                undocumented = sorted(r for r in raised if r not in doc)
+                if undocumented:
+                    add(&quot;D05&quot;, name, node.lineno, &quot;raises without mention in the docstring: &quot; + &quot;, &quot;.join(undocumented))
+                s = check_summary(doc)
+                if s:
+                    add(&quot;D06&quot;, name, node.lineno, s)
+
+    visit(tree.body, &quot;&quot;, False, True)
+    return items, findings
+
+
+def iter_files(paths):
+    for p in paths:
+        if os.path.isfile(p):
+            yield p
+        elif os.path.isdir(p):
+            for root, dirs, files in os.walk(p):
+                dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.endswith(&quot;.egg-info&quot;))
+                for f in sorted(files):
+                    if f.endswith(&quot;.py&quot;):
+                        yield os.path.join(root, f)
+        else:
+            raise FileNotFoundError(p)
+
+
+def summarize(items):
+    by_kind = {}
+    for it in items:
+        k = by_kind.setdefault(it[&quot;kind&quot;], [0, 0])
+        k[0] += 1
+        k[1] += it[&quot;documented&quot;]
+    total = len(items)
+    doc = sum(it[&quot;documented&quot;] for it in items)
+    return {&quot;objects&quot;: total, &quot;documented&quot;: doc, &quot;coverage_pct&quot;: round(100.0 * doc / total, 1) if total else 100.0,
+            &quot;by_kind&quot;: {k: {&quot;objects&quot;: v[0], &quot;documented&quot;: v[1], &quot;coverage_pct&quot;: round(100.0 * v[1] / v[0], 1)} for k, v in sorted(by_kind.items())}}
+
+
+def render(fmt, summary, findings, errors, per_file):
+    if fmt == &quot;json&quot;:
+        return json.dumps({&quot;summary&quot;: summary, &quot;files&quot;: per_file, &quot;findings&quot;: findings, &quot;parse_errors&quot;: errors}, indent=2)
+    out = []
+    if fmt == &quot;md&quot;:
+        out.append(&quot;## Docstring coverage: %.1f%% (%d/%d objects)&quot; % (summary[&quot;coverage_pct&quot;], summary[&quot;documented&quot;], summary[&quot;objects&quot;]))
+        out.append(&quot;&quot;)
+        out.append(&quot;| Kind | Documented | Coverage |&quot;)
+        out.append(&quot;|---|---|---|&quot;)
+        for k, v in summary[&quot;by_kind&quot;].items():
+            out.append(&quot;| %s | %d/%d | %.1f%% |&quot; % (k, v[&quot;documented&quot;], v[&quot;objects&quot;], v[&quot;coverage_pct&quot;]))
+        out.append(&quot;&quot;)
+        if findings:
+            out.append(&quot;| Code | Severity | Location | Object | Finding |&quot;)
+            out.append(&quot;|---|---|---|---|---|&quot;)
+            for f in findings:
+                out.append(&quot;| %s | %s | %s:%d | `%s` | %s |&quot; % (f[&quot;code&quot;], f[&quot;severity&quot;], f[&quot;path&quot;], f[&quot;line&quot;], f[&quot;object&quot;], f[&quot;message&quot;]))
+        else:
+            out.append(&quot;No findings at the selected severity.&quot;)
+    else:
+        out.append(&quot;Docstring coverage: %.1f%% (%d/%d objects)&quot; % (summary[&quot;coverage_pct&quot;], summary[&quot;documented&quot;], summary[&quot;objects&quot;]))
+        for k, v in summary[&quot;by_kind&quot;].items():
+            out.append(&quot;  %-8s %d/%d (%.1f%%)&quot; % (k, v[&quot;documented&quot;], v[&quot;objects&quot;], v[&quot;coverage_pct&quot;]))
+        for pf in per_file:
+            out.append(&quot;  file %s: %.1f%% (%d/%d)&quot; % (pf[&quot;path&quot;], pf[&quot;coverage_pct&quot;], pf[&quot;documented&quot;], pf[&quot;objects&quot;]))
+        out.append(&quot;&quot;)
+        for f in findings:
+            out.append(&quot;%s %-6s %s:%d %s - %s&quot; % (f[&quot;code&quot;], f[&quot;severity&quot;], f[&quot;path&quot;], f[&quot;line&quot;], f[&quot;object&quot;], f[&quot;message&quot;]))
+        if not findings:
+            out.append(&quot;No findings at the selected severity.&quot;)
+    for e in errors:
+        out.append(&quot;PARSE ERROR %s: %s&quot; % (e[&quot;path&quot;], e[&quot;error&quot;]))
+    return &quot;\n&quot;.join(out)
+
+
+def self_test():
+    T = []
+
+    def check(name, cond):
+        T.append((name, bool(cond)))
+
+    src = &#x27;&#x27;&#x27;&quot;&quot;&quot;Module summary.&quot;&quot;&quot;
+def a(x, y):
+    &quot;&quot;&quot;Add two numbers.
+
+    Args:
+        x: first.
+        y (int): second.
+
+    Returns:
+        The sum.
+    &quot;&quot;&quot;
+    return x + y
+def b(x):
+    return x
+&#x27;&#x27;&#x27;
+    items, f = analyze_source(src)
+    codes = [x[&quot;code&quot;] for x in f]
+    check(&quot;google style fully documented gives no finding for a&quot;, not [x for x in f if x[&quot;object&quot;] == &quot;a&quot;])
+    check(&quot;missing docstring gives D01&quot;, (&quot;D01&quot;, &quot;b&quot;) in [(x[&quot;code&quot;], x[&quot;object&quot;]) for x in f])
+    check(&quot;coverage counts module and functions&quot;, summarize(items)[&quot;coverage_pct&quot;] == 66.7)
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef c(a, b):\n    &quot;&quot;&quot;Do it.\n\n    Args:\n        a: one.\n    &quot;&quot;&quot;\n    pass\n&#x27;)
+    check(&quot;missing param gives D02&quot;, [x[&quot;message&quot;] for x in f if x[&quot;code&quot;] == &quot;D02&quot;] == [&quot;parameters not documented: b&quot;])
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef c(a):\n    &quot;&quot;&quot;Do it.\n\n    Args:\n        a: one.\n        old: gone.\n    &quot;&quot;&quot;\n&#x27;)
+    check(&quot;stale param gives D03&quot;, any(x[&quot;code&quot;] == &quot;D03&quot; and &quot;old&quot; in x[&quot;message&quot;] for x in f))
+    numpy = &#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef n(a, b):\n    &quot;&quot;&quot;Numpy style.\n\n    Parameters\n    ----------\n    a : int\n        One.\n    b : str\n        Two.\n\n    Returns\n    -------\n    int\n    &quot;&quot;&quot;\n    return 1\n&#x27;
+    items, f = analyze_source(numpy)
+    check(&quot;numpy style params and returns recognised&quot;, not f)
+    rest = &#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef r(a, b):\n    &quot;&quot;&quot;Rest style.\n\n    :param a: one.\n    :param int b: two.\n    :returns: value.\n    :raises ValueError: bad.\n    &quot;&quot;&quot;\n    if a:\n        raise ValueError(&quot;x&quot;)\n    return a\n&#x27;
+    items, f = analyze_source(rest)
+    check(&quot;rest style params, returns and raises recognised&quot;, not f)
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef s(a):\n    &quot;&quot;&quot;Short.&quot;&quot;&quot;\n    return a * 2\n&#x27;)
+    check(&quot;return without Returns section gives D04&quot;, any(x[&quot;code&quot;] == &quot;D04&quot; for x in f))
+    check(&quot;one short param below --min-params gives no D02&quot;, not any(x[&quot;code&quot;] == &quot;D02&quot; for x in f))
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef g(a):\n    &quot;&quot;&quot;Get.&quot;&quot;&quot;\n    raise KeyError(a)\n&#x27;)
+    check(&quot;undocumented raise gives D05&quot;, any(x[&quot;code&quot;] == &quot;D05&quot; and &quot;KeyError&quot; in x[&quot;message&quot;] for x in f))
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef h():\n    &quot;&quot;&quot;no period here&quot;&quot;&quot;\n&#x27;)
+    check(&quot;summary without period gives D06&quot;, any(x[&quot;code&quot;] == &quot;D06&quot; for x in f))
+    items, f = analyze_source(&#x27;def _p():\n    pass\nclass _Q:\n    def m(self):\n        pass\n&#x27;)
+    check(&quot;private function and class skipped, module flagged&quot;, [x[&quot;object&quot;] for x in f] == [&quot;&lt;module&gt;&quot;])
+    items, f = analyze_source(&#x27;def _p():\n    pass\n&#x27;, include_private=True)
+    check(&quot;--include-private checks private names&quot;, any(x[&quot;object&quot;] == &quot;_p&quot; for x in f))
+    cls = &#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\nclass K:\n    &quot;&quot;&quot;A class.&quot;&quot;&quot;\n    def __init__(self, a, b, c):\n        &quot;&quot;&quot;Create it.&quot;&quot;&quot;\n    def run(self):\n        &quot;&quot;&quot;Run it.&quot;&quot;&quot;\n    def __repr__(self):\n        return &quot;K&quot;\n&#x27;
+    items, f = analyze_source(cls)
+    check(&quot;__init__ with 3 params gives D02, self excluded&quot;, any(x[&quot;code&quot;] == &quot;D02&quot; and x[&quot;object&quot;] == &quot;K.__init__&quot; and &quot;self&quot; not in x[&quot;message&quot;] for x in f))
+    check(&quot;dunder methods other than __init__ are skipped&quot;, not any(x[&quot;object&quot;] == &quot;K.__repr__&quot; for x in f))
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef outer():\n    &quot;&quot;&quot;Outer.&quot;&quot;&quot;\n    def inner():\n        return 1\n    return None\n&#x27;)
+    check(&quot;nested return does not count for outer&quot;, not any(x[&quot;code&quot;] == &quot;D04&quot; for x in f))
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef gen(n):\n    &quot;&quot;&quot;Generate.\n\n    Yields:\n        Numbers.\n    &quot;&quot;&quot;\n    yield n\n&#x27;)
+    check(&quot;Yields section satisfies D04&quot;, not f)
+    items, f = analyze_source(&#x27;&quot;&quot;&quot;M.&quot;&quot;&quot;\ndef v(*args, **kwargs):\n    &quot;&quot;&quot;Var.\n\n    Args:\n        *args: values.\n        **kwargs: options.\n    &quot;&quot;&quot;\n&#x27;)
+    check(&quot;*args and **kwargs documented with stars&quot;, not f)
+    try:
+        analyze_source(&quot;def broken(:\n&quot;)
+        check(&quot;syntax error raised&quot;, False)
+    except SyntaxError:
+        check(&quot;syntax error raised&quot;, True)
+    for name, ok in T:
+        print((&quot;PASS  &quot; if ok else &quot;FAIL  &quot;) + name)
+    passed = sum(ok for _, ok in T)
+    print(&quot;%d/%d checks passed&quot; % (passed, len(T)))
+    return 0 if passed == len(T) else 1
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=&quot;Docstring coverage and quality checker (stdlib only).&quot;)
+    ap.add_argument(&quot;paths&quot;, nargs=&quot;*&quot;)
+    ap.add_argument(&quot;--format&quot;, choices=[&quot;text&quot;, &quot;md&quot;, &quot;json&quot;], default=&quot;text&quot;)
+    ap.add_argument(&quot;--min-severity&quot;, choices=list(SEV), default=&quot;low&quot;)
+    ap.add_argument(&quot;--fail-under&quot;, type=float, default=0.0, help=&quot;minimum coverage percent (default 0)&quot;)
+    ap.add_argument(&quot;--include-private&quot;, action=&quot;store_true&quot;)
+    ap.add_argument(&quot;--min-params&quot;, type=int, default=3, help=&quot;require a parameter section from this many parameters (default 3)&quot;)
+    ap.add_argument(&quot;--self-test&quot;, action=&quot;store_true&quot;)
+    a = ap.parse_args(argv)
+    if a.self_test:
+        return self_test()
+    if not a.paths:
+        ap.error(&quot;give at least one path or --self-test&quot;)
+    try:
+        files = list(iter_files(a.paths))
+    except FileNotFoundError as e:
+        print(&quot;no such path: %s&quot; % e, file=sys.stderr)
+        return 2
+    all_items, findings, errors, per_file = [], [], [], []
+    for p in files:
+        try:
+            with open(p, encoding=&quot;utf-8&quot;) as fh:
+                items, f = analyze_source(fh.read(), p, a.include_private, a.min_params)
+        except (SyntaxError, UnicodeDecodeError) as e:
+            errors.append({&quot;path&quot;: p, &quot;error&quot;: str(e).splitlines()[0]})
+            continue
+        all_items += items
+        findings += f
+        s = summarize(items)
+        per_file.append({&quot;path&quot;: p, &quot;objects&quot;: s[&quot;objects&quot;], &quot;documented&quot;: s[&quot;documented&quot;], &quot;coverage_pct&quot;: s[&quot;coverage_pct&quot;]})
+    if not all_items:
+        print(render(a.format, summarize([]), [], errors, []))
+        return 2
+    shown = [f for f in findings if SEV[f[&quot;severity&quot;]] &gt;= SEV[a.min_severity]]
+    shown.sort(key=lambda f: (-SEV[f[&quot;severity&quot;]], f[&quot;path&quot;], f[&quot;line&quot;], f[&quot;code&quot;]))
+    summary = summarize(all_items)
+    summary[&quot;fail_under&quot;] = a.fail_under
+    print(render(a.format, summary, shown, errors, per_file))
+    return 1 if shown or summary[&quot;coverage_pct&quot;] &lt; a.fail_under else 0
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</pre>
+  <h3 id="mine">Make it yours, by voice or by typing</h3>
+  <p class="mut">Anything you write here is added at the end of the prompt when you copy it. It stays on this device.</p>
+  <div id="cz"></div>
+  <div class="btns"><button class="btn" type="button" data-copyl data-copym>Copy prompt</button><button class="btn ghost" type="button" data-save>Save to My prompts</button></div>
+  <p class="mut">Not reviewed by <a href="/council/">the council</a> yet. Read a prompt before you paste it.</p>
+ </div>
+</section>
+<section class="sec share" id="improve" aria-labelledby="imp-h">
+ <div class="wrap">
+  <h2 id="imp-h">Improve this prompt</h2>
+  <p class="lead">No account needed. Paste your version on the left. On the right, just talk about it: what it does better and which pitfalls it fixes.</p>
+  <div class="btns"><button class="btn ghost" type="button" id="startfrom">Start from this prompt</button></div>
+  <div class="pane2">
+ <div class="pane"><label class="lbl" for="imp-p">Your version of this prompt</label><textarea class="ta" id="imp-p" placeholder="Paste your version here, or press Start from this prompt."></textarea></div>
+ <div class="pane"><label class="lbl" for="imp-t">Talk about it</label><textarea class="ta talk" id="imp-t" placeholder="What does your version do better? Which pitfalls does it fix?"></textarea><div class="microw"><button class="mic" type="button" data-mic="imp-t" data-st="imp-st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><p class="st" id="imp-st" role="status" aria-live="polite">Tap the microphone, wait half a second, then talk. Or type.</p></div></div>
+</div>
+<div id="imp-sub"></div>
+
+  <p class="mut">Improvements are published under CC BY 4.0. Do not paste anything private.</p>
+ </div>
+</section>
+</main>
+<footer class="foot">
+ <div class="wrap">
+  <h2>claudebomb</h2>
+  <p class="mut">Our own prompts are free to use, share, and change under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>: credit claudebomb.com. Prompts in the <a href="/library/">open library</a> keep their own licence, shown on each page. Source and every change on <a href="https://github.com/AtlasJumped/claudebomb.com">GitHub</a>.</p>
+  <p class="mut">Part of the <a href="https://elevat.ing">elevat.ing family of websites</a>.</p>
+  <p class="mut">Prompts give general help, not legal, medical, or financial advice. Read a prompt before you paste it, and check what your AI does.</p>
+ </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="/assets/cb.js?v=7"></script>
+<script src="/assets/cb-config.js?v=1"></script>
+<script src="/assets/cb2.js?v=2"></script>
+<script src="/assets/cb-account.js?v=4"></script>
+<script src="/assets/cb-boom.js?v=1"></script>
+<script>
+(function(){var C=window.CB,T=document.getElementById('pt').textContent,K='pc/python-docstring-coverage-checker',TI="Python Docstring Coverage Checker";
+var CZ=C.custom(document.getElementById('cz'),{id:'l-'+K});function full(){return T.replace(/\s+$/,'')+CZ.text()}
+window.CB_PROMPT=full;var AB=document.getElementById('act');if(AB)AB.setAttribute('data-act','l-'+K);
+Array.prototype.forEach.call(document.querySelectorAll('[data-copyl]'),function(b){b.addEventListener('click',function(){C.copyText(full()).then(C.copied)})});
+Array.prototype.forEach.call(document.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){C.save({id:'l-'+K,title:TI,url:'/l/'+K+'/',text:full()});C.toast('Saved to My prompts on this device.')})});
+var ip=document.getElementById('imp-p'),it=document.getElementById('imp-t');C.keep(ip,'cb-imp-p-'+K);C.keep(it,'cb-imp-t-'+K);
+document.getElementById('startfrom').addEventListener('click',function(){ip.value=T;ip.dispatchEvent(new Event('input'));ip.focus()});
+C.submitPair(document.getElementById('imp-sub'),{kind:'prompt improvement',empty:'Paste your version, or talk about it, first.',text:function(){var a=ip.value.trim(),b=it.value.trim();if(!a&&!b)return'';return'Improvement for library prompt: '+TI+' (https://claudebomb.com/l/'+K+'/)\n\nWhat they said:\n'+(b||'(nothing)')+'\n\nTheir version:\n'+(a||'(none pasted)')},details:function(){return{library:K}},onSent:function(){ip.value=it.value='';C.ls('cb-imp-p-'+K,null);C.ls('cb-imp-t-'+K,null)}});
+})();
+</script>
+<script src="/assets/cb-act.js?v=5"></script>
+<script src="/assets/cb-gate.js?v=3"></script>
+<script src="/v6/funsies.js?v=1" defer></script>
+<script src="/hmr-dock.js?v=6.10.2" data-site="claudebomb.com" defer></script>
+</body></html>
