@@ -40,14 +40,16 @@
   function toast(m) { if (window.CB && CB.toast) CB.toast(m); }
   function text() { try { return typeof window.CB_PROMPT === 'function' ? window.CB_PROMPT() : ''; } catch (e) { return ''; } }
   function copy(t) { if (window.CB && CB.copyText) return CB.copyText(t); if (navigator.clipboard) return navigator.clipboard.writeText(t); return Promise.resolve(); }
-  // q: prefill pattern, or null for copy-and-open. Max: longest encoded link we try. Claude first: our preferred one.
+  // q: prefill pattern, or null for copy-and-open. Max: longest encoded link we try. Claude first: our preferred AI.
   var APPS = [
-    { n: 'Claude', label: 'Claude (our preferred one)', q: 'https://claude.ai/new?q=', home: 'https://claude.ai/new', max: 8000 },
+    { n: 'Claude', label: 'Claude (our preferred AI)', q: 'https://claude.ai/new?q=', home: 'https://claude.ai/new', max: 8000 },
     { n: 'ChatGPT', q: 'https://chatgpt.com/?q=', home: 'https://chatgpt.com/', max: 8000 },
     { n: 'Gemini', q: null, home: 'https://gemini.google.com/app' },
     { n: 'Grok', q: 'https://grok.com/?q=', home: 'https://grok.com/', max: 2000 },
     { n: 'Perplexity', q: 'https://www.perplexity.ai/search?q=', home: 'https://www.perplexity.ai/', max: 2000 },
-    { n: 'Copilot', q: null, home: 'https://copilot.microsoft.com/' }
+    { n: 'Copilot', q: null, home: 'https://copilot.microsoft.com/' },
+    { n: 'Notion', q: null, home: 'https://www.notion.so/' },
+    { n: 'Muse', q: null, home: 'https://muse.ai/' }
   ];
   function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s) e.textContent = s; return e; }
   // "Is it safe to copy and paste this into my computer?": a small pop-up, not a scroll
@@ -84,7 +86,7 @@
       var l = el('a', 'chip' + (a.label ? ' pref' : ''), a.label || a.n); l.href = a.home; l.target = '_blank'; l.rel = 'noopener';
       l.addEventListener('click', function () {
         var t = text(); if (!t) return;
-        var u = a.q ? a.q + encodeURIComponent(t) : '';
+        var u = a.q && !box.hasAttribute('data-act-copy-only') ? a.q + encodeURIComponent(t) : '';
         var pre = u && u.length <= a.max;
         l.href = pre ? u : a.home;
         copy(t).then(function () { toast(pre ? 'Opening ' + a.n + '. The text is on your clipboard too. If the box is empty, just paste it.' : 'Opening ' + a.n + '. The text is already on your clipboard. Press and hold in the chat box, tap Paste, then send.'); });
@@ -93,7 +95,7 @@
     });
     box.appendChild(row);
     var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/.test(ua);
-    if ((ios || and) && !novote) {
+    if ((ios || and) && !novote && !document.getElementById('prompt')) {
       var gp = el('p', 'actget');
       var g = el('a', 'chip', 'I don’t have one yet: get Claude free'); g.target = '_blank'; g.rel = 'noopener';
       g.href = ios ? 'https://apps.apple.com/app/id6473753684' : 'https://play.google.com/store/apps/details?id=com.anthropic.claude';
@@ -104,12 +106,12 @@
       box.appendChild(el('p', 'mut small', 'Installing the app may ask for your app store password or your fingerprint. That is your phone’s own security, not ours.'));
     }
     var how = el('p', 'acthow');
-    how.appendChild(el('b', '', 'After you press one of these, all you do is paste. '));
-    how.appendChild(document.createTextNode('By pressing one of these buttons, the text will already be on your clipboard. Your AI opens. Press and hold in the chat box and tap Paste, then press send. Some apps fill the box for you, so then you just press send.'));
+    how.appendChild(el('b', '', 'After you tap one of these, paste into the chat box. '));
+    how.appendChild(document.createTextNode('Tap and hold in the chat box, then choose Paste. Review the text before you send. Some assistants may fill the box for you.'));
     box.appendChild(how);
     var sp = el('p', 'actsafe'), sb = el('button', 'linkbtn', 'Is it safe to copy and paste this into my computer?'); sb.type = 'button'; sb.addEventListener('click', safeOpen);
     sp.appendChild(sb); box.appendChild(sp);
-    box.appendChild(el('p', 'mut small', novote ? 'Nothing is sent until you press send there.' : 'Nothing is sent until you press send there. Votes count for everyone when you are logged in.'));
+    if (!novote) box.appendChild(el('p', 'mut small', 'Votes count for everyone when you are logged in.'));
     if (!document.getElementById('acthow-css')) { var cs = el('style'); cs.id = 'acthow-css'; cs.textContent = '.acthow{margin:.6rem 0 .3rem;padding:.6rem .75rem;border:2px solid currentColor;border-radius:10px;font-size:.95rem;line-height:1.45}.actget{margin:.55rem 0 .2rem;font-weight:700;line-height:1.45}.actrow .chip.pref{font-weight:900;background:var(--sun,#ffd23f)}' +
       '.actsafe{margin:.4rem 0}.linkbtn{background:none;border:0;padding:.5rem 0;min-height:44px;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;color:inherit;text-align:left}' +
       '.safe-veil{position:fixed;inset:0;z-index:2147482500;background:rgba(21,21,21,.45);display:grid;place-items:center;padding:1rem}.safe-box{background:var(--bg,#fff6e0);color:var(--fg,#151515);border:3px solid var(--fg,#151515);border-radius:20px;box-shadow:6px 6px 0 var(--fg,#151515);width:min(32rem,100%);max-height:calc(100dvh - 2rem);overflow:auto;padding:1.2rem}.safe-box h2{font-size:1.35rem;line-height:1.15;margin:0 0 .6rem}.safe-box p{margin:0 0 .8rem}';

@@ -60,7 +60,7 @@ FOOT = '''<footer class="foot">
 </footer>
 <div class="toast" id="toast" role="status"></div>
 '''
-TAIL = ('<script src="/assets/cb.js?v=%s"></script>\n<script src="/assets/cb-config.js?v=1"></script>\n<script src="/assets/cb2.js?v=2"></script>\n<script src="/assets/cb-account.js?v=4"></script>\n<script src="/assets/cb-boom.js?v=1"></script>\n%s<script src="/assets/cb-act.js?v=5"></script>\n<script src="/assets/cb-gate.js?v=3"></script>\n<script src="/v6/funsies.js?v=1" defer></script>\n'
+TAIL = ('<script src="/assets/cb.js?v=%s"></script>\n<script src="/assets/cb-config.js?v=1"></script>\n<script src="/assets/cb2.js?v=2"></script>\n<script src="/assets/cb-account.js?v=4"></script>\n<script src="/assets/cb-boom.js?v=1a"></script>\n%s<script src="/assets/cb-act.js?v=5a"></script>\n<script src="/assets/cb-gate.js?v=3"></script>\n<script src="/v6/funsies.js?v=1" defer></script>\n'
         '<script src="/hmr-dock.js?v=' + DOCKV + '" data-site="claudebomb.com" defer></script>\n</body></html>\n')
 
 def microw(ta, st):
@@ -100,7 +100,8 @@ idx += '''<main>
  <div class="wrap">
   <p class="eyebrow"><span class="no">Free</span> Open source. For every AI.</p>
   <h1 id="h1">Your helping hand into the blossoming world of artificial intelligence</h1>
-  <p class="best">claudebomb is an AI booster: a prompt you put into your AI assistant that optimizes your entire setup. <button class="chip" type="button" data-boom>We just like the name</button></p>
+  <p class="best">claudebomb is a free AI booster: a starter prompt to help improve how you use your AI assistant.</p>
+  <p style="text-align:center"><button class="chip" type="button" data-boom>We just like the name</button></p>
  </div>
 </section>
 
@@ -108,7 +109,7 @@ idx += '''<main>
  <div class="wrap">
   <h2 id="exist-h">Why does this site exist?</h2>
   <p class="lead">Our generation has been experiencing incredible benefits from the blossoming world of artificial intelligence. Many people still feel it is out of reach for them. This site exists so that anyone can get the same head start, for free.</p>
-  <p style="max-width:46rem">Right now the bar is either you don't use AI at all, or you use it at about ninety out of a hundred. The learning curve from zero to ninety is what our buttons remove. If you are at zero and you press one, you will be at ninety when it is done. If you are at twenty, you will be at ninety too. Behind each button is someone at ninety, handing you everything learned from hours and days of fine tuning.</p>
+  <p style="max-width:46rem">AI experience runs from never having used it to building it professionally. Our flagship is a free prompt bank for people anywhere along that spectrum. Whether you’re starting from scratch or already use AI, we hope one tap makes the learning curve much less steep. Behind the buttons are lessons from repeatedly refining these prompts.</p>
   <p style="max-width:46rem">This isn't just a site that makes people more efficient. It does that, but it also changes how people learn from each other: children helping their parents, parents learning from their children, and all of us elevating together. Unless you give it a chance, you'll never know.</p>
  </div>
 </section>
@@ -116,17 +117,19 @@ idx += '''<main>
 <section class="sec flag" id="what" aria-labelledby="what-h">
  <div class="wrap">
   <h2 id="what-h">What is claudebomb</h2>
-  <p class="lead">Talking to AI is harder than it looks. Out of the box, an AI nobody has prepared can tell you straight-up nonsense, or half-truths that sound completely true. Some just tell you what you want to hear. It's right to be concerned about that.</p>
-  <p style="max-width:46rem">What's also true: when people spend hours and days writing pages and pages of instructions for these assistants, it whips them into shape. They become much more powerful and much more tame. The buttons below are those hours and days of work, free, in one press. It's not a magic cure, and we all still need to be responsible. But at the very least, you get a well-behaved, extremely smart, and capable assistant.</p>
+  <p class="lead">Using AI effectively is harder than it looks. Out of the box, an AI nobody has prepared can tell you straight-up nonsense, or half-truths that sound completely true. Some just tell you what you want to hear. It's right to be concerned about that.</p>
+  <p style="max-width:46rem">What's also true: when people spend hours and days writing pages and pages of instructions for these assistants, it whips them into shape. They become much more powerful and much more tame. The buttons below give you that work for free in one tap.</p>
   <div class="card hl what-go">
    <h3>If you already use AI</h3>
-   <p>Want to turbocharge it for free in five minutes? Press one of these buttons. It copies our setup text and opens your AI. Then just paste.</p>
+   <p>Choose your AI below. Tap to copy the free setup text and open the AI you chose. Paste it into the message box and review it before you send.</p>
    <div id="what-act" data-act="personal-dashboard" data-act-novote="1"></div>
-   <h3>If you've never used AI before, press this button</h3>
-   <p><a class="btn cta" id="first-ai" href="https://claude.ai/login" target="_blank" rel="noopener">Get Claude, free</a></p>
-   <p class="mut sm" id="first-ai-note">It opens the free sign-up page for Claude, the AI assistant we recommend. As soon as you can type a message there, come back and press Claude above.</p>
+   <h3>If you've never used AI before, tap this button</h3>
+   <p><a class="btn cta" id="first-ai" href="https://claude.ai/login" target="_blank" rel="noopener">Tap here to get Claude, free</a></p>
+   <p class="mut sm" id="first-ai-note">This opens Claude’s free sign-up page.</p>
+   <p><button class="btn ghost" type="button" id="claude-ready">Tap here when you can use Claude</button></p>
+   <p class="mut sm">This copies the setup text and opens Claude. In Claude’s message box, tap Paste, review the text, and send it when you’re ready.</p>
   </div>
-  <p style="max-width:46rem">Once you press one, you might never have to come back here. We automate everything for you inside your AI app, unless you want to come back and become even more of an expert.</p>
+  <p style="max-width:46rem">After you paste the setup text, your assistant can guide you from there. What it can do depends on the AI you chose and what you decide to connect.</p>
   <p style="max-width:46rem"><b>Come back with any questions or feedback. This window will be here when you get back.</b></p>
  </div>
 </section>
@@ -142,7 +145,7 @@ idx += '''<main>
 <section class="sec" id="search" aria-labelledby="search-h">
  <div class="wrap">
   <h2 id="search-h">A prompt so big it needs its own website</h2>
-  <p class="best">The best place on the internet, now and forever, for prompts for any AI, not just Claude.</p>
+  <p class="best">Search our prompts and indexed public libraries, then choose the AI you want to use.</p>
   <p class="lead">Prompting is now a skill, and a great prompt can be copied and pasted. When a few people do the hard work and share it, everyone else gets the time back. Search for a prompt that is already built, ask for one that is not, and help make them all better.</p>
   <form class="find" role="search" onsubmit="return false">
    <div><label for="q">Search prompts</label><input id="q" type="search" placeholder="Try: scam, tutor, contract, family" autocomplete="off"></div>
@@ -188,7 +191,8 @@ idx += '''<main>
     <span class="tag">Available now, free forever</span>
     <h3><a href="/p/personal-dashboard/">Personal dashboard</a></h3>
     <p>Paste it into your AI assistant. Within minutes it audits your setup and suggests fixes, sets things up from your instructions, and builds one calm page for your day: a ranked to-do list, your inbox with drafted replies, your calendar, and the people who matter. It is a text your AI reads: it looks at what your AI can already reach and builds from there. None of what it finds comes back to us.</p>
-    <div class="btns"><button class="btn" type="button" data-copy="personal-dashboard">Copy it</button><a class="btn ghost" href="/p/personal-dashboard/">Open its page</a></div>
+    <div id="flagship-dashboard-act" data-act="personal-dashboard" data-act-novote="1" data-act-copy-only="1"></div>
+    <div class="btns"><button class="btn" type="button" data-copy="personal-dashboard">Copy for any AI</button><a class="btn ghost" href="/p/personal-dashboard/">Open the prompt page</a></div>
    </article>
    <article class="card">
     <span class="tag warm">Planned, mid to late 2027</span>
@@ -265,9 +269,15 @@ idx_js = '''<script id="prompt-data" type="application/json">''' + data + '''</s
 var C=window.CB,P=JSON.parse(document.getElementById('prompt-data').textContent);
 // What is claudebomb: the app buttons copy the setup text, so load it now (a copy must happen inside the tap)
 var SETUP='';C.loadDash().then(function(t){SETUP=t});window.CB_PROMPT=function(){return SETUP};
+document.getElementById('claude-ready').addEventListener('click',function(){
+ if(!SETUP){C.toast('The setup text is still loading. Try again in a moment.');return}
+ C.copyText(SETUP).then(function(){C.toast('Copied. Paste the text into Claude.');},function(){C.toast('Could not copy. Try again or open the prompt page.');});
+ window.open('https://claude.ai/new','_blank','noopener,noreferrer');
+});
+
 (function(){var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),f=document.getElementById('first-ai'),n=document.getElementById('first-ai-note');if(!f||!(ios||and))return;
  f.href=ios?'https://apps.apple.com/app/id6473753684':'https://play.google.com/store/apps/details?id=com.anthropic.claude';
- n.textContent="It opens the Claude app in your phone's app store. Installing it may ask for your app store password or your fingerprint. That is your phone's own security, not ours. As soon as you can type a message in the app, come back and press Claude above."})();
+ n.textContent="It opens the Claude app in your phone's app store. Installing it may ask for your app store password or your fingerprint. That is your phone's own security, not ours. If installing is unfamiliar, ask someone you trust to help. Then return here and tap the button below."})();
 var grid=document.getElementById('grid'),q=document.getElementById('q'),cat=document.getElementById('cat'),count=document.getElementById('count'),none=document.getElementById('none');
 function byId(id){for(var i=0;i<P.length;i++)if(P[i].id===id)return P[i]}
 function doCopy(id){var p=byId(id);if(!p)return;if(p.load)C.loadDash().then(function(t){return C.copyText(t)}).then(C.copied,function(){C.toast('We could not load the text. Try again in a moment.')});else C.copyText(p.text).then(C.copied)}
