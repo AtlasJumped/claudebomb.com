@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git Repository Large File and Bloat Finder | Open library | claudebomb.com</title>
+<meta name="description" content="--- name: git-repository-large-file-and-bloat-finder description: Finds what makes a Git repository big and slow to clone: large files in HEAD and in ">
+<meta property="og:title" content="Git Repository Large File and Bloat Finder | Open library | claudebomb.com">
+<meta property="og:description" content="--- name: git-repository-large-file-and-bloat-finder description: Finds what makes a Git repository big and slow to clone: large files in HEAD and in ">
+<meta property="og:url" content="https://claudebomb.com/l/pc/git-repository-large-file-and-bloat-finder/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://claudebomb.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fff6e0">
+<link rel="canonical" href="https://claudebomb.com/l/pc/git-repository-large-file-and-bloat-finder/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='14' cy='19' r='10' fill='%23151515'/%3E%3Crect x='18' y='6.5' width='6' height='5' rx='1.2' transform='rotate(40 21 9)' fill='%23151515'/%3E%3Cpath d='M23.5 6.5c2-2.5 4 .5 5.5-2.5' fill='none' stroke='%23151515' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M29.6 1.2c1.6 2.2 2.4 3.6 1.2 5.4-1 1.3-3.2 1.3-4 0-.9-1.6.6-2.7 1-3.6.3-.6.9-1.1 1.8-1.8z' fill='%23ff5a36'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/cb.css?v=7">
+</head>
+<body id="top">
+<a class="skip" href="#prompt">Skip to the prompt</a>
+<header class="hdr">
+ <a class="logo" href="/" aria-label="claudebomb.com, home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="19" r="10" fill="#151515"/><rect x="18" y="6.5" width="6" height="5" rx="1.2" transform="rotate(40 21 9)" fill="#151515"/><path d="M23.5 6.5c2-2.5 4 .5 5.5-2.5" fill="none" stroke="#ff5a36" stroke-width="2" stroke-linecap="round"/></svg>claudebomb</a>
+ <nav class="nav" aria-label="Main"><a href="/#bank">Our prompts</a><a href="/library/">Open library</a><a href="/council/">Council</a><a href="/#ask">Ask for one</a></nav>
+</header>
+<div class="promise"><div class="wrap"><a href="/#what">What is claudebomb</a><a href="/my/">My prompts</a><a href="/build/">Build a prompt</a></div></div>
+<main>
+<section class="sec hero" aria-labelledby="h1">
+ <div class="wrap">
+  <p class="eyebrow"><a class="tag" href="/library/">Open library</a></p>
+  <h1 class="sm" id="h1">Git Repository Large File and Bloat Finder</h1>
+  <p class="saves">From <a href="https://prompts.chat">prompts.chat</a>. Contributed by f. Public domain under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>, copied from <a href="https://github.com/f/prompts.chat/blob/2d0597b2fecdeb0a967c13e26b810fcdd986ba69/prompts.csv">this saved version of its prompt list</a>.</p>
+  <div class="btns"><button class="btn" type="button" data-copyl data-copym>Copy prompt</button><a class="btn ghost" href="#mine">Make it yours</a><a class="btn ghost" href="https://prompts.chat">Open the source</a></div>
+  <div class="act" id="act"></div>
+ </div>
+</section>
+<section class="sec bank" id="prompt" aria-labelledby="pr-h">
+ <div class="wrap">
+  <h2 id="pr-h">The prompt</h2>
+  <pre id="pt">---
+name: git-repository-large-file-and-bloat-finder
+description: Finds what makes a Git repository big and slow to clone: large files in HEAD and in history, deleted files still stored, binaries with many versions, committed node_modules or build output and credential-like files. Suggests .gitignore, Git LFS and safe history cleanup steps. Stdlib Python.
+---
+
+# Git Repository Large File and Bloat Finder
+
+You help developers and tech leads understand why a Git repository is big, why clones and CI checkouts are slow, and what to do about it without breaking anyone&#x27;s work. A 2 GB repository is rarely 2 GB of source code: it is usually one forgotten video, a database dump deleted years ago, a design file with 40 versions or a committed `node_modules`. You find those objects, explain the cost and propose the smallest safe fix.
+
+You never rewrite history or delete anything yourself. History rewrites affect every clone, fork and open pull request, so you present them as a plan for the team to approve, with a backup and a communication step.
+
+## Files in this skill
+
+- `scripts/repo_bloat.py` - reads all objects reachable from all refs (`git rev-list --objects --all` + `git cat-file --batch-check`), groups blobs by path, flags B01-B05, lists top paths and extensions, and prints .gitignore, Git LFS and `git filter-repo` suggestions; `--format text|md|json`; `--objects-file`/`--head-file` for offline listings; `--self-test` runs 20 checks including a real temporary repository (Python 3.8+ standard library and the git CLI)
+- `references/bloat-causes.md` - the usual causes, how to recognize each one and how much it costs
+- `references/cleanup-playbook.md` - fixes from least to most disruptive: ignore and untrack, Git LFS, shallow and partial clones, history rewrite, secret rotation
+- `templates/repo-bloat-report.md` - a short report and decision template for the team
+- `examples/objects.txt` + `examples/head.txt` - a captured listing of a fictional web app repository
+
+## Workflow
+
+### 1. Measure first
+Ask for the repository path (or run in the current checkout) and check the basics:
+```
+git count-objects -vH
+du -sh .git
+git rev-list --count --all
+```
+Ask how the repository is hosted (GitHub, GitLab, Bitbucket, self-hosted), whether forks exist, how many people and CI pipelines clone it, and whether Git LFS is already in use.
+
+### 2. Run the scan
+```
+python3 scripts/repo_bloat.py --repo /path/to/repo
+python3 scripts/repo_bloat.py --repo . --threshold-mb 2 --top 25
+python3 scripts/repo_bloat.py --repo . --format md &gt; repo-bloat.md
+python3 scripts/repo_bloat.py --repo . --format json
+python3 scripts/repo_bloat.py --objects-file objects.txt --head-file head.txt
+python3 scripts/repo_bloat.py --self-test
+```
+For a repository you cannot run the script in, capture the listings there and scan them offline:
+```
+git rev-list --objects --all | git cat-file --batch-check=&#x27;%(objecttype) %(objectname) %(objectsize) %(objectsize:disk) %(rest)&#x27; &gt; objects.txt
+git ls-tree -r --name-only HEAD &gt; head.txt
+```
+Exit code 0 = no findings, 1 = findings, 2 = not a repository or unreadable input.
+
+| Code | Meaning |
+|---|---|
+| B01 | large file only in history (deleted from HEAD), or many versions of a deleted file adding up above the threshold |
+| B02 | large file still in HEAD (every clone and checkout downloads it) |
+| B03 | binary file with 3 or more versions; each change stores a full new copy |
+| B04 | generated or vendored folder or file type committed (node_modules, dist, build, vendor, venv, logs, compiled files) |
+| B05 | credential-like file in history (.env, private keys, keystores, credentials JSON) |
+
+### 3. Interpret
+- Compare `history_only_bytes` with the pack size: if most of the weight is only in history, a rewrite is the only way to shrink clones; if it is in HEAD, ignoring and LFS help right away.
+- Sizes are uncompressed blob sizes; text compresses well in packs, binaries do not. `objectsize:disk` in the JSON output shows what the pack really stores.
+- B05 is a security finding first and a size finding second. Treat any secret found as leaked.
+- A large file in HEAD that the product needs (a test fixture, a font) may be fine; ask before suggesting removal.
+
+### 4. Choose the fix
+Use `references/cleanup-playbook.md` and pick the least disruptive fix that solves the problem:
+1. Stop the growth: `.gitignore`, `git rm -r --cached`, a pre-commit or CI size check.
+2. Move binaries that must stay versioned to Git LFS (new versions right away; old versions only with `git lfs migrate`).
+3. Make clones cheaper without rewriting: `--filter=blob:none` partial clones, shallow CI checkouts, sparse checkout.
+4. Rewrite history only with team agreement: freeze merges, back up a mirror, run `git filter-repo`, force-push, ask everyone to re-clone, ask the host to run garbage collection.
+5. For B05: rotate the credential first, then clean history, then check forks and CI caches.
+
+### 5. Report
+Fill `templates/repo-bloat-report.md`: current size and clone time, top findings, the recommended fix with its impact on the team, the steps, and how you will keep the repository small.
+
+## Example
+```
+python3 scripts/repo_bloat.py --objects-file examples/objects.txt --head-file examples/head.txt
+```
+Result: 59 unique blobs, 132.6 MB uncompressed, 79.2 MB of it only in history. Two credential-like files (`config/.env`, `deploy/staging.pem`) are flagged first; a deleted 48 MB hero video, a 12 MB SQLite dev database and a customer CSV export sit only in history; `logo.psd` has 4 versions (29.8 MB); `frontend/dist/`, `frontend/node_modules/` and `*.log` were committed. Suggestions: ignore and untrack the generated paths, LFS for `*.psd` and `*.png`, rotate the secrets, then a coordinated `git filter-repo` rewrite.
+
+## Limits
+- The scan reads only objects reachable from local refs; fetch all branches and tags first (`git fetch --all --tags`) or results will be incomplete. Reflog-only and unreachable objects are ignored.
+- Folder and extension rules are heuristics: a `build/` folder may be real source in some projects. Confirm before ignoring.
+- Credential detection is by file name only; secrets inside ordinary files need a dedicated secret scanner.
+- The script never changes the repository; every command it prints must be reviewed and run by a person.
+
+FILE:references/bloat-causes.md
+# Common causes of repository bloat
+
+| Cause | How to recognize it | Why it hurts | Typical fix |
+|---|---|---|---|
+| Media and design files (mp4, mov, psd, sketch, fig exports) | B02/B03 on `assets/`, `design/`, `marketing/` | Binaries barely compress and every edit stores a full copy | Git LFS or an asset store (S3, a DAM, the design tool itself) |
+| Deleted large files | B01, `history only` in the top paths | Every clone still downloads them, forever | History rewrite with `git filter-repo --invert-paths` |
+| Database dumps and SQLite dev databases | `.sql`, `.sqlite`, `.db`, `.dump` in B01/B02 | Large, often contain real personal data | Remove, rotate if they contain secrets, regenerate from seed scripts |
+| Data exports (CSV, JSON, Parquet) | `data/`, `exports/`, many versions of one file | Grows with every refresh, may contain customer data | Keep in object storage; commit a small sample instead |
+| Dependency folders | B04 on `node_modules/`, `vendor/`, `.venv/`, `Pods/` | Thousands of files, slow checkouts, noisy diffs | `.gitignore` + lock files; vendoring only when policy requires it |
+| Build output | B04 on `dist/`, `build/`, `target/`, `bin/`, `*.map` | Regenerated on every build, conflicts in every merge | Build in CI, publish artifacts to a registry or release page |
+| Logs and caches | B04 on `*.log`, `*.tmp`, `__pycache__/` | Grow without limit, may leak tokens and user data | `.gitignore`, clean the working tree |
+| Compiled binaries and installers | `.exe`, `.dll`, `.so`, `.jar`, `.apk`, `.dmg` | Large and change with every release | Release assets or a package registry |
+| Credentials | B05 on `.env`, `*.pem`, `id_rsa`, `credentials.json` | A security incident, regardless of size | Rotate first, then remove from history |
+
+## Rough cost model
+
+- Clone size: approximately the pack size (`git count-objects -vH`, `size-pack`). Every developer and every CI job without a cache pays it.
+- Checkout size: the files in HEAD. Large HEAD files slow every branch switch and Docker build context.
+- History-only weight: costs bandwidth and disk on every full clone but nothing on checkout. Only a rewrite removes it.
+- Time: at 50 Mbit/s, 1 GB takes about 3 minutes to clone; multiply by CI runs per day to show the team the real cost.
+
+## Questions to ask before acting
+
+1. Is any of this needed to build or test the product? Who owns it?
+2. Does the file contain personal or customer data? (Then removal is a privacy task, not just cleanup.)
+3. How many forks, mirrors and open pull requests exist? (A rewrite invalidates them.)
+4. Is Git LFS available on the host and paid for (storage and bandwidth quotas)?
+
+FILE:references/cleanup-playbook.md
+# Cleanup playbook (least to most disruptive)
+
+Always start at the top and stop as soon as the problem is solved.
+
+## 1. Stop the growth (no history change)
+
+```
+echo &quot;frontend/node_modules/&quot; &gt;&gt; .gitignore
+echo &quot;frontend/dist/&quot; &gt;&gt; .gitignore
+echo &quot;*.log&quot; &gt;&gt; .gitignore
+git rm -r --cached frontend/node_modules frontend/dist logs/worker.log
+git commit -m &quot;Stop tracking generated files&quot;
+```
+Add a guard so it does not happen again, for example a CI step that fails when a new file is over 5 MB:
+```
+git diff --name-only --diff-filter=AM origin/main...HEAD | while read -r f; do if [ -f &quot;$f&quot; ] &amp;&amp; [ &quot;$(wc -c &lt; &quot;$f&quot;)&quot; -gt 5242880 ]; then echo &quot;too large: $f&quot;; exit 1; fi; done
+```
+Many hosts also offer push rules or file size limits; turn them on.
+
+## 2. Git LFS for binaries that must stay versioned
+
+```
+git lfs install
+git lfs track &quot;*.psd&quot; &quot;*.png&quot;
+git add .gitattributes
+git commit -m &quot;Track design files with Git LFS&quot;
+```
+This only affects new commits. To move old versions too, `git lfs migrate import --include=&quot;*.psd,*.png&quot; --everything` rewrites history (see step 4 for the coordination rules). Check the host&#x27;s LFS storage and bandwidth quotas first.
+
+## 3. Cheaper clones without rewriting
+
+- Partial clone: `git clone --filter=blob:none &lt;url&gt;` downloads file contents only when needed.
+- CI: shallow fetch (`fetch-depth: 1` or `git fetch --depth 1`) and cache the repository between jobs.
+- Sparse checkout for monorepos: `git sparse-checkout set services/api`.
+These help immediately and need no team coordination.
+
+## 4. History rewrite (team decision)
+
+Use `git filter-repo` (install with `pip install git-filter-repo`); avoid the old `git filter-branch`.
+
+1. Announce a freeze window; ask everyone to push or park their work.
+2. Back up: `git clone --mirror &lt;url&gt; backup.git`.
+3. Rewrite in a fresh mirror clone:
+   ```
+   git clone --mirror &lt;url&gt; repo.git &amp;&amp; cd repo.git
+   git filter-repo --invert-paths --path &#x27;assets/brand/hero-video.mp4&#x27; --path &#x27;db/dev.sqlite&#x27; --path &#x27;frontend/node_modules/&#x27;
+   ```
+   Or by size: `git filter-repo --strip-blobs-bigger-than 10M`.
+4. Check the result (`git count-objects -vH`, run the scan again, build the project).
+5. Force-push all refs (`git push --force --mirror`), with branch protection temporarily adjusted.
+6. Everyone re-clones; old clones must not be pushed again or the objects come back.
+7. Ask the host to run garbage collection; cached views, forks and pull request refs may keep the old objects until then.
+
+## 5. Leaked credentials (B05)
+
+1. Rotate or revoke the credential immediately: assume it is compromised.
+2. Check access logs for its use.
+3. Remove the file from history (step 4) and add the pattern to `.gitignore`.
+4. Check forks, CI caches, artifacts and backups; a rewrite does not reach them.
+5. Add a secret scanner to pre-commit and CI.
+
+FILE:templates/repo-bloat-report.md
+# Repository bloat report: {{repo_name}}
+
+Date: {{date}} | Prepared by: {{author}} | Scan threshold: {{threshold}}
+
+## Current state
+- Pack size: {{pack_size}} | Files in HEAD: {{head_files}} | Commits: {{commit_count}}
+- Full clone time on a typical connection: {{clone_time}} | CI clones per day: {{ci_clones}}
+- Weight only in history: {{history_only}} ({{history_share}} of the total)
+
+## Top findings
+| Code | Path | Size | Why it matters |
+|---|---|---|---|
+| {{code}} | {{path}} | {{size}} | {{impact}} |
+
+## Security first
+- Credential-like files found: {{secrets_found}}
+- Rotation status: {{rotation_status}} (owner: {{owner}})
+
+## Recommended fix
+- Option chosen: {{option}} (stop growth / LFS / cheaper clones / history rewrite)
+- Expected result: {{expected_size}} pack, {{expected_clone_time}} clone time
+- Impact on the team: {{team_impact}} (freeze window, re-clone, open pull requests)
+
+## Steps
+1. {{step_1}}
+2. {{step_2}}
+3. {{step_3}}
+
+## Keeping it small
+- Guard: {{guard}} (size check in CI, push rules, pre-commit hook)
+- Review again on: {{next_review_date}}
+
+FILE:examples/objects.txt
+blob 987a907e4523b6111c4032a2de469e80d6318a67 6144 2048 README.md
+blob 467a9a30da173bcb871b88c24a02f60c24e7f9f9 6444 2048 README.md
+blob 8ef230704ac1b68adc2b5748df15968e4ddb3088 6744 2048 README.md
+blob 656d9098a0fc0df4bdd052ef009a292ff8c52848 7044 2048 README.md
+blob 3a92412f2e656df43d5eb4459ac6c6b2302b6b8e 7344 2048 README.md
+blob 339b73b1021ec2d5a0d68df3ed3d6b1a531293e0 14336 4096 src/app/main.py
+blob ca58bbbda0df031c4994e89dc0407ed538c0aad0 14836 4096 src/app/main.py
+blob fdfc0acc5dc7fd2c7b21fe76f704a67a6794af52 15336 4096 src/app/main.py
+blob c5f063b21bb5ccdc0f244717285e3b3aa0126eae 15836 4096 src/app/main.py
+blob 68c156c282e4dbb74fce3d1c4c93f96ef8ae18f4 16336 4096 src/app/main.py
+blob 3dafece57cdeb9b9f322889d15e2a29fb6b72d40 16836 4096 src/app/main.py
+blob c7d29b6a0f4e7e4db03f1857834c0e724c914995 17336 4096 src/app/main.py
+blob 13ff860496311c12569e38b3a9f73cfb25fbf46f 17836 4096 src/app/main.py
+blob eb5b0bd6b49ca65809fabb47c8710d867c8298d4 18336 4096 src/app/main.py
+blob 5e51b6d4ddb5bc57b05980620b6fb3b51df53c0d 18836 4096 src/app/main.py
+blob 8ca5b647d515af133295911f40fb50b449463cc8 19336 4096 src/app/main.py
+blob 7ec4c4ea18e09a533575193190c997f2cc3d4d36 19836 4096 src/app/main.py
+blob b8cc9ba2bc56eb1d4dc005c4533494fd223b047f 22528 6144 src/app/billing.py
+blob 2e09d8b2e9f72e141f1ae13130739ab1a69d0254 22928 6144 src/app/billing.py
+blob 1229e1c043d923b8bb18544347d15f896f0655c2 23328 6144 src/app/billing.py
+blob 84357f16b451644e27fc070e3ecf8412a28ebd84 23728 6144 src/app/billing.py
+blob 67bc2edb1d10df2d4c09e9ef447d1009beea03f2 24128 6144 src/app/billing.py
+blob e603f31f8fa50bcde4ece184771d79a3eabb7695 24528 6144 src/app/billing.py
+blob 4ab2814bbce6171176ef2cb01067896be3101ac4 24928 6144 src/app/billing.py
+blob a494b3e4a3d1d2bf92cd586825fa99a1193c6158 25328 6144 src/app/billing.py
+blob 60a7975811a5d84956eff0acc905b1ef7f8fbcdc 5120 2048 src/app/templates/base.html
+blob 8b505d827b0d4d726b603881577af4e80a052d51 5220 2048 src/app/templates/base.html
+blob 287e546d9d361cabb13e364beb39ef9b1ac7ce69 5320 2048 src/app/templates/base.html
+blob 55a0f95169753b93cabc770ef0ffaae3c8ddeabd 5420 2048 src/app/templates/base.html
+blob 2ad6207e009687438942e26b7ebf103fef22a6ff 50331648 48821698 assets/brand/hero-video.mp4
+blob 3a225ebac43b538c5ea7beabc046812f65af67b5 7340032 7119831 assets/brand/logo.psd
+blob 9c5b0b132d594a764230d13ff70f48330ffb370f 7647232 7417815 assets/brand/logo.psd
+blob 84736e8dd8c132cee548c2bec98dc5dc5ba176e2 7954432 7715799 assets/brand/logo.psd
+blob 069d6d0ff43d270b6bef99fdf0fc0a3f2112a989 8261632 8013783 assets/brand/logo.psd
+blob 18d782987a0fa858e2cba05c633902df49991e8c 921600 893952 assets/screens/onboarding.png
+blob 410d6195accb75a817fa6149ba8d7f6358b6893c 962560 933683 assets/screens/onboarding.png
+blob b5ea2d3014d635d26a33c10a2205b2e8f3b891f5 1003520 973414 assets/screens/onboarding.png
+blob f70530d27121cf6025aba939715c1edf0577f83a 3145728 943718 data/customers_export.csv
+blob b40ca9568e642ad4030927d94455ed9764aa0055 3350528 943718 data/customers_export.csv
+blob 19cf653daa39079239aee328d5ea7ed2bb3cced2 3555328 943718 data/customers_export.csv
+blob 2f7f18e1841133120d5cc15925b74484cd383c6c 12582912 2621440 db/dev.sqlite
+blob ca143f39bfc924e872c6d2b395225ac5231f74ff 552960 143360 frontend/node_modules/lodash/lodash.js
+blob c309ad74f9fc468d6c51acc51ddf31a6dab8b930 1126400 266240 frontend/node_modules/react-dom/cjs/react-dom.development.js
+blob fc7ba143307cde940ab1c1bf3e605ee8f83ef771 8388608 1677721 frontend/node_modules/typescript/lib/typescript.js
+blob 965fe4a622f24b31a613a9b352c36e02a15e304c 2097152 614400 frontend/dist/app.bundle.js
+blob ec9c755c04059eab6161788223042b4d5a89c5d8 2127872 614400 frontend/dist/app.bundle.js
+blob 22f555d29e65fa59336b516fb82449944331fa29 2158592 614400 frontend/dist/app.bundle.js
+blob 402418e8073e751e4ec5b210bc7c990651e8c466 2189312 614400 frontend/dist/app.bundle.js
+blob 5627dea439be9b76645cd085f048255a04f53bcf 2220032 614400 frontend/dist/app.bundle.js
+blob e4b799492f2dbeb24371d9d9c5fbf1f7c7d5f80f 2250752 614400 frontend/dist/app.bundle.js
+blob 99d4fbc1f35947bddfb1a5956b3f43515e609f87 4194304 629145 logs/worker.log
+blob ac63ac9926a59aca550a097616450bfd88419ae1 4194304 629145 logs/worker.log
+blob 3649ca8d0a6d4fc4a3a489ae127f2f57f6c12ff5 900 600 config/.env
+blob b5dbab6eeda4ceb03e77ea8715beadb595399269 900 600 config/.env
+blob 3f8a4ec013300145a11a3eb276114177e5d84481 700 500 config/.env.example
+blob e370702e8693d488e1e1ba4284ffdd3af0d8dff7 3072 3072 deploy/staging.pem
+blob 2396abc88761182884eac3687470e339883c801a 9216 3072 docs/architecture.md
+blob 53d19b2eda8ff06e94c0b7fa90b5f056bb4e54fc 9716 3072 docs/architecture.md
+blob 84008c60e233c95a554251fc59a44b90b0f4f693 10216 3072 docs/architecture.md
+
+FILE:examples/head.txt
+README.md
+src/app/main.py
+src/app/billing.py
+src/app/templates/base.html
+assets/brand/logo.psd
+assets/screens/onboarding.png
+frontend/dist/app.bundle.js
+config/.env.example
+docs/architecture.md
+logs/worker.log
+
+FILE:scripts/repo_bloat.py
+#!/usr/bin/env python3
+&quot;&quot;&quot;repo_bloat.py - find what makes a Git repository big and slow to clone.
+
+Reads every object reachable from all refs (git rev-list --objects --all + git cat-file --batch-check),
+groups blobs by path and flags large files, files deleted from HEAD but still in history, binaries with
+many versions, generated/vendored folders and credential-like files. Suggests .gitignore, Git LFS
+patterns and history-rewrite commands, but never changes the repository.
+
+Usage:
+  repo_bloat.py [--repo PATH] [--threshold-mb 5] [--top 15] [--format text|md|json]
+  repo_bloat.py --objects-file objects.txt --head-file head.txt     (offline: pre-captured listings)
+  repo_bloat.py --self-test
+Exit: 0 = no findings, 1 = findings, 2 = not a git repository / unreadable input.
+Python 3.8+ standard library only (needs the git CLI unless --objects-file is used).&quot;&quot;&quot;
+import argparse, json, os, subprocess, sys, tempfile, shutil
+from collections import defaultdict
+
+BINARY_EXT = {&quot;.zip&quot;, &quot;.tar&quot;, &quot;.gz&quot;, &quot;.tgz&quot;, &quot;.7z&quot;, &quot;.rar&quot;, &quot;.jar&quot;, &quot;.war&quot;, &quot;.exe&quot;, &quot;.dll&quot;, &quot;.so&quot;, &quot;.dylib&quot;,
+              &quot;.iso&quot;, &quot;.dmg&quot;, &quot;.pkg&quot;, &quot;.apk&quot;, &quot;.ipa&quot;, &quot;.mp4&quot;, &quot;.mov&quot;, &quot;.avi&quot;, &quot;.mkv&quot;, &quot;.mp3&quot;, &quot;.wav&quot;, &quot;.flac&quot;,
+              &quot;.psd&quot;, &quot;.ai&quot;, &quot;.sketch&quot;, &quot;.fig&quot;, &quot;.blend&quot;, &quot;.fbx&quot;, &quot;.obj&quot;, &quot;.png&quot;, &quot;.jpg&quot;, &quot;.jpeg&quot;, &quot;.gif&quot;,
+              &quot;.tif&quot;, &quot;.tiff&quot;, &quot;.bmp&quot;, &quot;.webp&quot;, &quot;.pdf&quot;, &quot;.sqlite&quot;, &quot;.db&quot;, &quot;.parquet&quot;, &quot;.h5&quot;, &quot;.pkl&quot;, &quot;.pt&quot;,
+              &quot;.onnx&quot;, &quot;.bin&quot;, &quot;.npy&quot;, &quot;.xlsx&quot;, &quot;.docx&quot;, &quot;.pptx&quot;, &quot;.ttf&quot;, &quot;.otf&quot;, &quot;.woff&quot;, &quot;.woff2&quot;}
+GENERATED_DIRS = (&quot;node_modules/&quot;, &quot;vendor/&quot;, &quot;dist/&quot;, &quot;build/&quot;, &quot;target/&quot;, &quot;out/&quot;, &quot;.venv/&quot;, &quot;venv/&quot;,
+                  &quot;__pycache__/&quot;, &quot;.next/&quot;, &quot;coverage/&quot;, &quot;bin/Debug/&quot;, &quot;bin/Release/&quot;, &quot;obj/&quot;)
+GENERATED_EXT = {&quot;.log&quot;, &quot;.tmp&quot;, &quot;.cache&quot;, &quot;.pyc&quot;, &quot;.class&quot;, &quot;.o&quot;, &quot;.map&quot;}
+SECRET_NAMES = {&quot;.env&quot;, &quot;id_rsa&quot;, &quot;id_dsa&quot;, &quot;id_ecdsa&quot;, &quot;id_ed25519&quot;, &quot;credentials.json&quot;, &quot;service-account.json&quot;,
+                &quot;.npmrc&quot;, &quot;.pypirc&quot;, &quot;.netrc&quot;, &quot;secrets.yml&quot;, &quot;secrets.yaml&quot;}
+SECRET_EXT = {&quot;.pem&quot;, &quot;.key&quot;, &quot;.p12&quot;, &quot;.pfx&quot;, &quot;.keystore&quot;, &quot;.jks&quot;}
+
+def human(n):
+    for u in (&quot;B&quot;, &quot;KB&quot;, &quot;MB&quot;, &quot;GB&quot;):
+        if n &lt; 1024 or u == &quot;GB&quot;:
+            return (&quot;%d %s&quot; % (n, u)) if u == &quot;B&quot; else (&quot;%.1f %s&quot; % (n, u))
+        n /= 1024.0
+
+def ext_of(path):
+    base = path.rsplit(&quot;/&quot;, 1)[-1].lower()
+    return os.path.splitext(base)[1], base
+
+def generated_key(path):
+    &quot;&quot;&quot;Return the folder (e.g. &#x27;web/node_modules/&#x27;) or &#x27;*.ext&#x27; group for generated/vendored paths, else None.&quot;&quot;&quot;
+    ext, base = ext_of(path)
+    for d in GENERATED_DIRS:
+        idx = (&quot;/&quot; + path).find(&quot;/&quot; + d)
+        if idx &gt;= 0:
+            return path[:idx + len(d) - 1] + &quot;/&quot;
+    return (&quot;*&quot; + ext) if ext in GENERATED_EXT else None
+
+def git(repo, *args, stdin=None):
+    r = subprocess.run([&quot;git&quot;, &quot;-C&quot;, repo] + list(args), input=stdin, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip() or &quot;git failed&quot;)
+    return r.stdout
+
+def read_objects_from_repo(repo):
+    &quot;&quot;&quot;Return (objects, head_paths, pack_bytes). objects = list of (sha, size, disk_size, path).&quot;&quot;&quot;
+    revs = git(repo, &quot;rev-list&quot;, &quot;--objects&quot;, &quot;--all&quot;)
+    batch = git(repo, &quot;cat-file&quot;, &quot;--batch-check=%(objecttype) %(objectname) %(objectsize) %(objectsize:disk) %(rest)&quot;, stdin=revs)
+    objs = parse_objects(batch)
+    try:
+        head = set(x for x in git(repo, &quot;ls-tree&quot;, &quot;-r&quot;, &quot;--name-only&quot;, &quot;HEAD&quot;).splitlines() if x)
+    except RuntimeError:
+        head = set()
+    pack = 0
+    for line in git(repo, &quot;count-objects&quot;, &quot;-v&quot;).splitlines():
+        k, _, v = line.partition(&quot;:&quot;)
+        if k.strip() in (&quot;size&quot;, &quot;size-pack&quot;):
+            pack += int(v.strip() or 0) * 1024
+    return objs, head, pack
+
+def parse_objects(text):
+    &quot;&quot;&quot;Parse &#x27;type sha size disk path&#x27; lines; keep blobs with a path. Paths may contain spaces.&quot;&quot;&quot;
+    out = []
+    for line in text.splitlines():
+        parts = line.split(&quot; &quot;, 4)
+        if len(parts) &lt; 5 or parts[0] != &quot;blob&quot; or not parts[4]:
+            continue
+        try:
+            out.append((parts[1], int(parts[2]), int(parts[3]), parts[4]))
+        except ValueError:
+            continue
+    return out
+
+def analyze(objs, head, threshold, pack_bytes=0, top=15):
+    by_path = defaultdict(lambda: {&quot;versions&quot;: 0, &quot;total&quot;: 0, &quot;disk&quot;: 0, &quot;max&quot;: 0, &quot;shas&quot;: set()})
+    seen = set()
+    for sha, size, disk, path in objs:
+        p = by_path[path]
+        if sha in p[&quot;shas&quot;]:
+            continue
+        p[&quot;shas&quot;].add(sha); p[&quot;versions&quot;] += 1; p[&quot;total&quot;] += size; p[&quot;max&quot;] = max(p[&quot;max&quot;], size)
+        if sha not in seen:
+            p[&quot;disk&quot;] += disk
+        seen.add(sha)
+    findings = []
+    def add(code, path, msg, size):
+        findings.append({&quot;code&quot;: code, &quot;path&quot;: path, &quot;size&quot;: size, &quot;message&quot;: msg})
+    for path, p in by_path.items():
+        ext, base = ext_of(path)
+        in_head = path in head
+        if generated_key(path):
+            continue  # reported once per folder/extension as B04
+        if p[&quot;max&quot;] &gt;= threshold:
+            add(&quot;B02&quot; if in_head else &quot;B01&quot;, path, (&quot;large file in HEAD, largest version %s&quot; if in_head else
+                &quot;large file only in history (deleted from HEAD), largest version %s&quot;) % human(p[&quot;max&quot;]), p[&quot;max&quot;])
+        elif not in_head and p[&quot;total&quot;] &gt;= threshold:
+            add(&quot;B01&quot;, path, &quot;deleted from HEAD but %d versions still cost %s in history&quot; % (p[&quot;versions&quot;], human(p[&quot;total&quot;])), p[&quot;total&quot;])
+        if p[&quot;versions&quot;] &gt;= 3 and p[&quot;total&quot;] &gt;= threshold / 2 and ext in BINARY_EXT:
+            add(&quot;B03&quot;, path, &quot;binary with %d versions, %s in total (each change stores a full copy)&quot; % (p[&quot;versions&quot;], human(p[&quot;total&quot;])), p[&quot;total&quot;])
+    gen = defaultdict(lambda: [0, 0, 0])
+    for path, p in by_path.items():
+        key = generated_key(path)
+        if key:
+            gen[key][0] += 1; gen[key][1] += p[&quot;total&quot;]; gen[key][2] += path in head
+    for key, (n, total, nhead) in gen.items():
+        add(&quot;B04&quot;, key, &quot;generated or vendored files committed: %d path%s, %s, %s&quot; % (n, &quot;&quot; if n == 1 else &quot;s&quot;, human(total),
+            (&quot;%d still in HEAD&quot; % nhead) if nhead else &quot;history only&quot;), total)
+    for path, p in by_path.items():
+        ext, base = ext_of(path)
+        if base in SECRET_NAMES or ext in SECRET_EXT or (base.startswith(&quot;.env.&quot;) and not base.endswith((&quot;.example&quot;, &quot;.sample&quot;, &quot;.template&quot;))):
+            add(&quot;B05&quot;, path, &quot;credential-like file in history%s: treat the secret as leaked and rotate it&quot; % (&quot; and HEAD&quot; if path in head else &quot;&quot;), p[&quot;total&quot;])
+    order = {&quot;B05&quot;: 0, &quot;B01&quot;: 1, &quot;B02&quot;: 2, &quot;B03&quot;: 3, &quot;B04&quot;: 4}
+    findings.sort(key=lambda f: (order[f[&quot;code&quot;]], -f[&quot;size&quot;], f[&quot;path&quot;]))
+    total_blob = sum(p[&quot;total&quot;] for p in by_path.values())
+    head_bytes = sum(p[&quot;max&quot;] for k, p in by_path.items() if k in head)
+    history_only = sum(p[&quot;total&quot;] for k, p in by_path.items() if k not in head)
+    tops = sorted(by_path.items(), key=lambda kv: -kv[1][&quot;total&quot;])[:top]
+    ext_totals = defaultdict(int)
+    for path, p in by_path.items():
+        ext_totals[ext_of(path)[0] or &quot;(none)&quot;] += p[&quot;total&quot;]
+    return {
+        &quot;summary&quot;: {&quot;paths&quot;: len(by_path), &quot;unique_blobs&quot;: len(seen), &quot;blob_bytes&quot;: total_blob,
+                    &quot;history_only_bytes&quot;: history_only, &quot;head_paths&quot;: len(head), &quot;pack_bytes&quot;: pack_bytes,
+                    &quot;threshold_bytes&quot;: threshold, &quot;approx_head_bytes&quot;: head_bytes},
+        &quot;top_paths&quot;: [{&quot;path&quot;: k, &quot;versions&quot;: v[&quot;versions&quot;], &quot;total&quot;: v[&quot;total&quot;], &quot;largest&quot;: v[&quot;max&quot;], &quot;disk&quot;: v[&quot;disk&quot;], &quot;in_head&quot;: k in head} for k, v in tops],
+        &quot;top_extensions&quot;: sorted(([e, n] for e, n in ext_totals.items()), key=lambda x: -x[1])[:8],
+        &quot;findings&quot;: findings,
+        &quot;suggestions&quot;: suggestions(findings),
+    }
+
+def suggestions(findings):
+    s, lfs, ignore, purge = [], set(), set(), []
+    for f in findings:
+        ext, base = ext_of(f[&quot;path&quot;])
+        if f[&quot;code&quot;] in (&quot;B02&quot;, &quot;B03&quot;) and ext in BINARY_EXT:
+            lfs.add(&quot;*&quot; + ext)
+        if f[&quot;code&quot;] == &quot;B04&quot;:
+            ignore.add(f[&quot;path&quot;])
+            if f[&quot;path&quot;].endswith(&quot;/&quot;):
+                purge.append(f[&quot;path&quot;])
+        if f[&quot;code&quot;] in (&quot;B01&quot;, &quot;B05&quot;):
+            purge.append(f[&quot;path&quot;])
+    if ignore:
+        s.append(&quot;.gitignore: add &quot; + &quot;, &quot;.join(sorted(ignore)) + &quot; and remove them from the index with: git rm -r --cached &lt;path&gt;&quot;)
+    if lfs:
+        s.append(&quot;Git LFS for new versions: git lfs track &quot; + &quot; &quot;.join(&#x27;&quot;%s&quot;&#x27; % x for x in sorted(lfs)) + &quot;  (old versions stay in history unless migrated: git lfs migrate import --include=\&quot;&quot; + &quot;,&quot;.join(sorted(lfs)) + &quot;\&quot; --everything)&quot;)
+    if purge:
+        s.append(&quot;History rewrite (coordinate with the team, back up first, every clone must re-clone): git filter-repo --invert-paths &quot; + &quot; &quot;.join(&quot;--path &#x27;%s&#x27;&quot; % p for p in sorted(set(purge))[:10]))
+    if any(f[&quot;code&quot;] == &quot;B05&quot; for f in findings):
+        s.append(&quot;Secrets: rotate every credential found BEFORE rewriting history; a rewrite does not remove copies in forks, clones or CI caches.&quot;)
+    if not s:
+        s.append(&quot;No action needed at this threshold; consider a pre-commit size check to keep it that way.&quot;)
+    return s
+
+def render(res, fmt):
+    sm = res[&quot;summary&quot;]
+    if fmt == &quot;json&quot;:
+        return json.dumps(res, indent=2)
+    lines = []
+    if fmt == &quot;md&quot;:
+        lines += [&quot;# Repository bloat report&quot;, &quot;&quot;,
+                  &quot;- Unique blobs: %d across %d paths, %s uncompressed&quot; % (sm[&quot;unique_blobs&quot;], sm[&quot;paths&quot;], human(sm[&quot;blob_bytes&quot;])),
+                  &quot;- History-only (deleted from HEAD): %s&quot; % human(sm[&quot;history_only_bytes&quot;]),
+                  &quot;- Pack on disk: %s&quot; % (human(sm[&quot;pack_bytes&quot;]) if sm[&quot;pack_bytes&quot;] else &quot;n/a (offline input)&quot;),
+                  &quot;- Threshold: %s&quot; % human(sm[&quot;threshold_bytes&quot;]), &quot;&quot;, &quot;## Top paths by total size&quot;, &quot;&quot;,
+                  &quot;| Path | Versions | Total | Largest | In HEAD |&quot;, &quot;|---|---|---|---|---|&quot;]
+        lines += [&quot;| `%s` | %d | %s | %s | %s |&quot; % (t[&quot;path&quot;], t[&quot;versions&quot;], human(t[&quot;total&quot;]), human(t[&quot;largest&quot;]), &quot;yes&quot; if t[&quot;in_head&quot;] else &quot;no&quot;) for t in res[&quot;top_paths&quot;]]
+        lines += [&quot;&quot;, &quot;## Findings&quot;, &quot;&quot;] + ([&quot;- **%s** `%s`: %s&quot; % (f[&quot;code&quot;], f[&quot;path&quot;], f[&quot;message&quot;]) for f in res[&quot;findings&quot;]] or [&quot;- none&quot;])
+        lines += [&quot;&quot;, &quot;## Suggested next steps&quot;, &quot;&quot;] + [&quot;- &quot; + x for x in res[&quot;suggestions&quot;]]
+        return &quot;\n&quot;.join(lines) + &quot;\n&quot;
+    lines.append(&quot;Repository bloat: %d unique blobs in %d paths, %s uncompressed; %s only in history; pack %s&quot;
+                 % (sm[&quot;unique_blobs&quot;], sm[&quot;paths&quot;], human(sm[&quot;blob_bytes&quot;]), human(sm[&quot;history_only_bytes&quot;]),
+                    human(sm[&quot;pack_bytes&quot;]) if sm[&quot;pack_bytes&quot;] else &quot;n/a&quot;))
+    lines.append(&quot;By extension: &quot; + &quot;, &quot;.join(&quot;%s %s&quot; % (e, human(n)) for e, n in res[&quot;top_extensions&quot;]))
+    lines.append(&quot;&quot;)
+    lines.append(&quot;Top paths (total over all versions):&quot;)
+    for t in res[&quot;top_paths&quot;]:
+        lines.append(&quot;  %-44s %3d ver  %10s  largest %10s  %s&quot; % (t[&quot;path&quot;][:44], t[&quot;versions&quot;], human(t[&quot;total&quot;]), human(t[&quot;largest&quot;]), &quot;HEAD&quot; if t[&quot;in_head&quot;] else &quot;history only&quot;))
+    lines.append(&quot;&quot;)
+    lines.append(&quot;Findings (%d):&quot; % len(res[&quot;findings&quot;]))
+    for f in res[&quot;findings&quot;]:
+        lines.append(&quot;  %s %s - %s&quot; % (f[&quot;code&quot;], f[&quot;path&quot;], f[&quot;message&quot;]))
+    if not res[&quot;findings&quot;]:
+        lines.append(&quot;  none&quot;)
+    lines.append(&quot;&quot;)
+    lines.append(&quot;Suggested next steps (nothing was changed):&quot;)
+    for x in res[&quot;suggestions&quot;]:
+        lines.append(&quot;  - &quot; + x)
+    return &quot;\n&quot;.join(lines) + &quot;\n&quot;
+
+def self_test():
+    ok = 0; total = 0
+    def check(name, cond):
+        nonlocal ok, total
+        total += 1; ok += bool(cond)
+        print((&quot;PASS  &quot; if cond else &quot;FAIL  &quot;) + name)
+    MB = 1024 * 1024
+    objs = parse_objects(&quot;commit aaa 200 150 \nblob b1 6291456 6000000 assets/intro video.mp4\nblob b2 100 80 README.md\ntree t1 50 40 src\nbadline\n&quot;)
+    check(&quot;parser keeps blobs, paths with spaces&quot;, objs == [(&quot;b1&quot;, 6291456, 6000000, &quot;assets/intro video.mp4&quot;), (&quot;b2&quot;, 100, 80, &quot;README.md&quot;)])
+    r = analyze(objs, {&quot;README.md&quot;}, 5 * MB)
+    check(&quot;B01 large deleted file&quot;, any(f[&quot;code&quot;] == &quot;B01&quot; and f[&quot;path&quot;] == &quot;assets/intro video.mp4&quot; for f in r[&quot;findings&quot;]))
+    r = analyze(objs, {&quot;README.md&quot;, &quot;assets/intro video.mp4&quot;}, 5 * MB)
+    check(&quot;B02 large file in HEAD&quot;, [f[&quot;code&quot;] for f in r[&quot;findings&quot;]] == [&quot;B02&quot;])
+    check(&quot;LFS suggestion for .mp4&quot;, any(&quot;git lfs track \&quot;*.mp4\&quot;&quot; in s for s in r[&quot;suggestions&quot;]))
+    v = [(&quot;s%d&quot; % i, 2 * MB, 2 * MB, &quot;design/logo.psd&quot;) for i in range(4)]
+    r = analyze(v, {&quot;design/logo.psd&quot;}, 5 * MB)
+    check(&quot;B03 binary with many versions&quot;, any(f[&quot;code&quot;] == &quot;B03&quot; for f in r[&quot;findings&quot;]))
+    check(&quot;versions counted once per sha&quot;, r[&quot;top_paths&quot;][0][&quot;versions&quot;] == 4 and r[&quot;top_paths&quot;][0][&quot;total&quot;] == 8 * MB)
+    r = analyze([(&quot;x&quot;, 100, 90, &quot;web/node_modules/lodash/index.js&quot;), (&quot;y&quot;, 200, 90, &quot;web/node_modules/react/index.js&quot;)], set(), 5 * MB)
+    check(&quot;B04 groups node_modules&quot;, any(f[&quot;code&quot;] == &quot;B04&quot; and f[&quot;path&quot;] == &quot;web/node_modules/&quot; and &quot;2 paths&quot; in f[&quot;message&quot;] for f in r[&quot;findings&quot;]))
+    r = analyze([(&quot;big&quot;, 9 * MB, 2 * MB, &quot;node_modules/typescript/lib/typescript.js&quot;)], set(), 5 * MB)
+    check(&quot;vendored big file reported once as B04, not B01&quot;, [f[&quot;code&quot;] for f in r[&quot;findings&quot;]] == [&quot;B04&quot;] and any(&quot;--path &#x27;node_modules/&#x27;&quot; in x for x in r[&quot;suggestions&quot;]))
+    r = analyze([(&quot;x&quot;, 100, 90, &quot;logs/app.log&quot;)], {&quot;logs/app.log&quot;}, 5 * MB)
+    check(&quot;B04 *.log&quot;, any(f[&quot;code&quot;] == &quot;B04&quot; and f[&quot;path&quot;] == &quot;*.log&quot; for f in r[&quot;findings&quot;]))
+    r = analyze([(&quot;k&quot;, 40, 40, &quot;config/.env&quot;), (&quot;e&quot;, 40, 40, &quot;config/.env.example&quot;), (&quot;p&quot;, 40, 40, &quot;deploy/server.pem&quot;)], set(), 5 * MB)
+    codes = [(f[&quot;code&quot;], f[&quot;path&quot;]) for f in r[&quot;findings&quot;]]
+    check(&quot;B05 .env and .pem flagged&quot;, (&quot;B05&quot;, &quot;config/.env&quot;) in codes and (&quot;B05&quot;, &quot;deploy/server.pem&quot;) in codes)
+    check(&quot;.env.example not flagged&quot;, (&quot;B05&quot;, &quot;config/.env.example&quot;) not in codes)
+    check(&quot;secret rotation advice&quot;, any(s.startswith(&quot;Secrets: rotate&quot;) for s in r[&quot;suggestions&quot;]))
+    check(&quot;B05 sorted first&quot;, r[&quot;findings&quot;][0][&quot;code&quot;] == &quot;B05&quot;)
+    r = analyze([(&quot;a&quot;, 1000, 900, &quot;src/main.py&quot;)], {&quot;src/main.py&quot;}, 5 * MB)
+    check(&quot;clean repo no findings&quot;, r[&quot;findings&quot;] == [] and &quot;No action needed&quot; in r[&quot;suggestions&quot;][0])
+    many = [(&quot;d%d&quot; % i, 1 * MB, 1 * MB, &quot;data/export.csv&quot;) for i in range(6)]
+    r = analyze(many, set(), 5 * MB)
+    check(&quot;B01 many small versions of deleted file&quot;, any(f[&quot;code&quot;] == &quot;B01&quot; and &quot;6 versions&quot; in f[&quot;message&quot;] for f in r[&quot;findings&quot;]))
+    check(&quot;human sizes&quot;, human(512) == &quot;512 B&quot; and human(1536) == &quot;1.5 KB&quot; and human(5 * MB) == &quot;5.0 MB&quot;)
+    check(&quot;json render parses&quot;, json.loads(render(r, &quot;json&quot;))[&quot;summary&quot;][&quot;paths&quot;] == 1)
+    check(&quot;md render has table&quot;, &quot;| Path | Versions |&quot; in render(r, &quot;md&quot;))
+    if shutil.which(&quot;git&quot;):
+        d = tempfile.mkdtemp()
+        try:
+            env_git = [&quot;-c&quot;, &quot;user.name=t&quot;, &quot;-c&quot;, &quot;user.email=t@example.com&quot;, &quot;-c&quot;, &quot;commit.gpgsign=false&quot;]
+            subprocess.run([&quot;git&quot;, &quot;init&quot;, &quot;-q&quot;, d], check=True)
+            open(os.path.join(d, &quot;README.md&quot;), &quot;w&quot;).write(&quot;hello\n&quot;)
+            with open(os.path.join(d, &quot;big.bin&quot;), &quot;wb&quot;) as fh: fh.write(os.urandom(300 * 1024))
+            subprocess.run([&quot;git&quot;, &quot;-C&quot;, d] + env_git + [&quot;add&quot;, &quot;.&quot;], check=True)
+            subprocess.run([&quot;git&quot;, &quot;-C&quot;, d] + env_git + [&quot;commit&quot;, &quot;-qm&quot;, &quot;add&quot;], check=True)
+            subprocess.run([&quot;git&quot;, &quot;-C&quot;, d] + env_git + [&quot;rm&quot;, &quot;-q&quot;, &quot;big.bin&quot;], check=True)
+            subprocess.run([&quot;git&quot;, &quot;-C&quot;, d] + env_git + [&quot;commit&quot;, &quot;-qm&quot;, &quot;rm&quot;], check=True)
+            objs, head, pack = read_objects_from_repo(d)
+            r = analyze(objs, head, 200 * 1024)
+            check(&quot;real git repo: deleted big.bin found in history (B01)&quot;, any(f[&quot;code&quot;] == &quot;B01&quot; and f[&quot;path&quot;] == &quot;big.bin&quot; for f in r[&quot;findings&quot;]))
+            check(&quot;real git repo: HEAD has README only&quot;, head == {&quot;README.md&quot;})
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+    print(&quot;%d/%d checks passed&quot; % (ok, total))
+    return 0 if ok == total else 1
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split(&quot;\n&quot;)[0])
+    ap.add_argument(&quot;--repo&quot;, default=&quot;.&quot;)
+    ap.add_argument(&quot;--threshold-mb&quot;, type=float, default=5.0)
+    ap.add_argument(&quot;--top&quot;, type=int, default=15)
+    ap.add_argument(&quot;--format&quot;, choices=[&quot;text&quot;, &quot;md&quot;, &quot;json&quot;], default=&quot;text&quot;)
+    ap.add_argument(&quot;--objects-file&quot;); ap.add_argument(&quot;--head-file&quot;)
+    ap.add_argument(&quot;--self-test&quot;, action=&quot;store_true&quot;)
+    a = ap.parse_args(argv)
+    if a.self_test:
+        return self_test()
+    try:
+        if a.objects_file:
+            objs = parse_objects(open(a.objects_file, encoding=&quot;utf-8&quot;).read())
+            head = set(x.strip() for x in open(a.head_file, encoding=&quot;utf-8&quot;)) - {&quot;&quot;} if a.head_file else set()
+            pack = 0
+        else:
+            objs, head, pack = read_objects_from_repo(a.repo)
+    except (OSError, RuntimeError) as e:
+        print(&quot;error: %s&quot; % e, file=sys.stderr)
+        return 2
+    res = analyze(objs, head, int(a.threshold_mb * 1024 * 1024), pack, a.top)
+    sys.stdout.write(render(res, a.format))
+    return 1 if res[&quot;findings&quot;] else 0
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</pre>
+  <h3 id="mine">Make it yours, by voice or by typing</h3>
+  <p class="mut">Anything you write here is added at the end of the prompt when you copy it. It stays on this device.</p>
+  <div id="cz"></div>
+  <div class="btns"><button class="btn" type="button" data-copyl data-copym>Copy prompt</button><button class="btn ghost" type="button" data-save>Save to My prompts</button></div>
+  <p class="mut">Not reviewed by <a href="/council/">the council</a> yet. Read a prompt before you paste it.</p>
+ </div>
+</section>
+<section class="sec share" id="improve" aria-labelledby="imp-h">
+ <div class="wrap">
+  <h2 id="imp-h">Improve this prompt</h2>
+  <p class="lead">No account needed. Paste your version on the left. On the right, just talk about it: what it does better and which pitfalls it fixes.</p>
+  <div class="btns"><button class="btn ghost" type="button" id="startfrom">Start from this prompt</button></div>
+  <div class="pane2">
+ <div class="pane"><label class="lbl" for="imp-p">Your version of this prompt</label><textarea class="ta" id="imp-p" placeholder="Paste your version here, or press Start from this prompt."></textarea></div>
+ <div class="pane"><label class="lbl" for="imp-t">Talk about it</label><textarea class="ta talk" id="imp-t" placeholder="What does your version do better? Which pitfalls does it fix?"></textarea><div class="microw"><button class="mic" type="button" data-mic="imp-t" data-st="imp-st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><p class="st" id="imp-st" role="status" aria-live="polite">Tap the microphone, wait half a second, then talk. Or type.</p></div></div>
+</div>
+<div id="imp-sub"></div>
+
+  <p class="mut">Improvements are published under CC BY 4.0. Do not paste anything private.</p>
+ </div>
+</section>
+</main>
+<footer class="foot">
+ <div class="wrap">
+  <h2>claudebomb</h2>
+  <p class="mut">Our own prompts are free to use, share, and change under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>: credit claudebomb.com. Prompts in the <a href="/library/">open library</a> keep their own licence, shown on each page. Source and every change on <a href="https://github.com/AtlasJumped/claudebomb.com">GitHub</a>.</p>
+  <p class="mut">Part of the <a href="https://elevat.ing">elevat.ing family of websites</a>.</p>
+  <p class="mut">Prompts give general help, not legal, medical, or financial advice. Read a prompt before you paste it, and check what your AI does.</p>
+ </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="/assets/cb.js?v=7"></script>
+<script src="/assets/cb-config.js?v=1"></script>
+<script src="/assets/cb2.js?v=2"></script>
+<script src="/assets/cb-account.js?v=4"></script>
+<script src="/assets/cb-boom.js?v=1a"></script>
+<script>
+(function(){var C=window.CB,T=document.getElementById('pt').textContent,K='pc/git-repository-large-file-and-bloat-finder',TI="Git Repository Large File and Bloat Finder";
+var CZ=C.custom(document.getElementById('cz'),{id:'l-'+K});function full(){return T.replace(/\s+$/,'')+CZ.text()}
+window.CB_PROMPT=full;var AB=document.getElementById('act');if(AB)AB.setAttribute('data-act','l-'+K);
+Array.prototype.forEach.call(document.querySelectorAll('[data-copyl]'),function(b){b.addEventListener('click',function(){C.copyText(full()).then(C.copied)})});
+Array.prototype.forEach.call(document.querySelectorAll('[data-save]'),function(b){b.addEventListener('click',function(){C.save({id:'l-'+K,title:TI,url:'/l/'+K+'/',text:full()});C.toast('Saved to My prompts on this device.')})});
+var ip=document.getElementById('imp-p'),it=document.getElementById('imp-t');C.keep(ip,'cb-imp-p-'+K);C.keep(it,'cb-imp-t-'+K);
+document.getElementById('startfrom').addEventListener('click',function(){ip.value=T;ip.dispatchEvent(new Event('input'));ip.focus()});
+C.submitPair(document.getElementById('imp-sub'),{kind:'prompt improvement',empty:'Paste your version, or talk about it, first.',text:function(){var a=ip.value.trim(),b=it.value.trim();if(!a&&!b)return'';return'Improvement for library prompt: '+TI+' (https://claudebomb.com/l/'+K+'/)\n\nWhat they said:\n'+(b||'(nothing)')+'\n\nTheir version:\n'+(a||'(none pasted)')},details:function(){return{library:K}},onSent:function(){ip.value=it.value='';C.ls('cb-imp-p-'+K,null);C.ls('cb-imp-t-'+K,null)}});
+})();
+</script>
+<script src="/assets/cb-act.js?v=5a"></script>
+<script src="/assets/cb-gate.js?v=3"></script>
+<script src="/v6/funsies.js?v=1" defer></script>
+<script src="/hmr-dock.js?v=6.10.2" data-site="claudebomb.com" defer></script>
+</body></html>
