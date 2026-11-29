@@ -1,9 +1,9 @@
-/* "We just like the name" button: a 2-second comic-book explosion of claudebomb.com catchphrases.
+/* "We just like the name" button: a brief, slower comic-book sequence of claudebomb.com catchphrases.
    Any element with [data-boom] starts it. Honors prefers-reduced-motion. */
 (function () {
   var d = document;
-  var P = ['It’s the claudebomb.com!', 'POW!', 'They’re the claudebomb.com too!', 'WHAM!', 'Have you seen the claudebomb.com?', 'KA-BOOM!', 'Go to claudebomb.com!', 'ZAP!', 'claudebomb.com takes over the internet!', 'BAM!'];
-  var LAST = 'claudebomb.com saves humanity!';
+  var P = ['claudebomb.com', 'Try claudebomb.com', 'POW!', 'claudebomb.com', 'WHAM!', 'claudebomb.com', 'WHAP!', 'claudebomb.com'];
+  var LAST = 'claudebomb.com';
   var COL = ['#ff5a36', '#ffd23f', '#b8f0e6', '#d9ccff', '#ffc2b0', '#ffe9a8'];
   var css = '.boom{position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:none;background:rgba(21,21,21,.18)}' +
     '.boom .b{position:absolute;display:grid;place-items:center;text-align:center;font:900 clamp(1.3rem,5vw,3.4rem)/1 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.03em;color:#151515;' +
@@ -28,13 +28,13 @@
       setTimeout(end, reduce ? 1700 : 1150);
     }
     if (reduce) { last(); return; }
-    var i = 0, n = P.length, step = 2000 / (n + 1);
+    var i = 0, n = P.length, step = 520;
     var t = setInterval(function () {
       if (i >= n) { clearInterval(t); last(); return; }
       var b = d.createElement('div'); b.className = 'b';
       b.style.left = (12 + Math.random() * 76) + '%'; b.style.top = (14 + Math.random() * 72) + '%';
       b.style.background = COL[i % COL.length]; b.style.setProperty('--r', (Math.random() * 24 - 12).toFixed(1) + 'deg');
-      var s = d.createElement('span'); s.textContent = P[i]; b.appendChild(s); o.appendChild(b); i++;
+      var s = d.createElement('span'); s.textContent = P[i]; b.appendChild(s); o.replaceChildren(b); i++;
     }, step);
   }
   d.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-boom]'); if (el) { e.preventDefault(); run(); } });
