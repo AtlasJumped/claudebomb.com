@@ -40,16 +40,23 @@
     function strip() { if (interim && ta.value.slice(-interim.length) === interim) ta.value = ta.value.slice(0, -interim.length); interim = ''; }
     function begin() {
       try {
-        rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
-        rec.onresult = function (ev) { strip(); var fin = '', itm = ''; for (var i = ev.resultIndex; i < ev.results.length; i++) { var r = ev.results[i]; if (r.isFinal) fin += r[0].transcript; else itm += r[0].transcript; } if (fin.trim()) ta.value += sep() + fin.trim(); if (itm.trim()) { interim = sep() + itm.trim(); ta.value += interim; } ta.dispatchEvent(new Event('input')); };
+        var old = rec; if (old && !old.__done) { old.onresult = null; old.onerror = null; old.onend = null; old.__done = 1; try { old.abort(); } catch (e) { } }
+        var me = rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+        rec.onresult = function (ev) { if (me !== rec || me.__done || (me.__end && Date.now() - me.__end > 1200)) return; strip(); var fin = '', itm = ''; for (var i = ev.resultIndex; i < ev.results.length; i++) { var r = ev.results[i]; if (r.isFinal) fin += r[0].transcript; else itm += r[0].transcript; } if (fin.trim()) ta.value += sep() + fin.trim(); if (itm.trim()) { interim = sep() + itm.trim(); ta.value += interim; } ta.dispatchEvent(new Event('input')); };
         rec.onerror = function (ev) { var er = ev && ev.error; if (er === 'not-allowed' || er === 'service-not-allowed') { want = false; say('The microphone is blocked. Allow it in your browser, or type. Your words are saved.'); } else if (er === 'audio-capture') { want = false; say('No microphone found. You can type instead.'); } };
-        rec.onend = function () { interim = ''; if (want) setTimeout(function () { if (want) begin(); }, 250); else { lab(false); if (!/blocked|found/.test(st ? st.textContent : '')) say(ta.value ? 'Stopped. Your words are saved.' : ''); } };
+        rec.onend = function () { me.__done = 1; if (me !== rec) return; interim = ''; if (want) setTimeout(function () { if (want && me === rec) begin(); }, 250); else { lab(false); if (!/blocked|found/.test(st ? st.textContent : '')) say(ta.value ? 'Stopped. Your words are saved.' : ''); } };
         rec.start(); lab(true); say('Listening. Wait half a second after pressing, then talk as long as you like.');
       } catch (e) { want = false; lab(false); say('Voice typing could not start. You can type instead.'); }
     }
-    btn.addEventListener('click', function () { if (want) { want = false; try { rec.stop(); } catch (e) { } lab(false); } else { want = true; begin(); } });
+    // Dec 5: Stop must stop for sure. Ask with stop(), abort() after 700 ms, and unhook the session after 1.5 s (some browsers keep sending words after stop()).
+    function endRec(r) {
+      if (!r || r.__end) return; r.__end = Date.now(); try { r.stop(); } catch (e) { }
+      setTimeout(function () { if (!r.__done) { try { r.abort(); } catch (e) { } } }, 700);
+      setTimeout(function () { if (!r.__done) { r.__done = 1; r.onresult = null; r.onerror = null; r.onend = null; try { r.abort(); } catch (e) { } interim = ''; } }, 1500);
+    }
+    btn.addEventListener('click', function () { if (want) { want = false; endRec(rec); lab(false); say(ta.value ? 'Stopped. Your words are saved.' : ''); } else { want = true; begin(); } });
     ta.addEventListener('input', function (e) { if (e.isTrusted) interim = ''; });
-    window.addEventListener('pagehide', function () { want = false; try { if (rec) rec.stop(); } catch (e) { } });
+    window.addEventListener('pagehide', function () { want = false; endRec(rec); });
   }
 
   // ---- send through the HMR dock (same inbox as the feedback button)
