@@ -102,3 +102,20 @@ grant execute on function public.dog_counts() to anon, authenticated;
 
 -- Improving shared prompts: run as the project owner on saved_prompts rows where share_for_improvement is true.
 -- Credit goes to credit_name; a blank credit_name means no credit.
+
+-- 4. PROPOSED, NOT YET RUN (written 2026-12-05 for dash v1.10). Until this runs, usernames live in each account's own
+--    data and two people may pick the same one. Running it makes usernames unique (capital letters kept, compared
+--    without regard to case) and gives every member a number in the order they joined ("you are this number").
+-- create extension if not exists citext;
+-- create table if not exists public.profiles (
+--   user_id uuid primary key references auth.users (id) on delete cascade,
+--   username citext unique,
+--   member_no bigint generated always as identity,
+--   created_at timestamptz not null default now()
+-- );
+-- alter table public.profiles enable row level security;
+-- create policy profiles_read on public.profiles for select using (true);
+-- create policy profiles_own_insert on public.profiles for insert with check (user_id = auth.uid());
+-- create policy profiles_own_update on public.profiles for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- grant select on public.profiles to anon, authenticated; grant insert, update (username) on public.profiles to authenticated;
+-- create or replace function public.member_count() returns bigint language sql stable security definer set search_path = public as $$ select count(*) from public.profiles $$;
