@@ -1114,6 +1114,7 @@
   function focusBack() { var b = doc.getElementById('hmr-hmr') || lastFocus; try { if (b) b.focus({ preventScroll: true }); } catch (e) { } }
   function dragHint() { }   // v1.10 (Leo, Nov 28): no "You can grab this and move it anywhere" line
   function open(v) {
+    if (v === 'signup') { acctMode = 'up'; v = 'login'; } else if (v === 'login' && !authUser()) acctMode = 'in';
     build(); dragHint(); closeStudio(false); var D = dock(); if (D.closeOthers) D.closeOthers('dash');
     if (doc.activeElement && !(dash.contains(doc.activeElement))) lastFocus = doc.activeElement;
     show(v || 'home'); dash.hidden = false; veil.hidden = false; if (hasToken() || window.HMRAuth) watchAuth();

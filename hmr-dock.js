@@ -1518,6 +1518,8 @@
   hmrBtn.addEventListener('pointerenter', function () { loadDash(); }, { once: true });
   // a Log in button in a site's own top bar (data-hmr-login) opens the dashboard's Log in view
   doc.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-hmr-login]') : null; if (!t) return; e.preventDefault(); loadDash(function () { window.HMRDash.open('login'); }); });
+  // v6.11: any element with data-hmr-signup opens the same view on "Create a free account", so each site is its own door
+  doc.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-hmr-signup]') : null; if (!t) return; e.preventDefault(); loadDash(function () { window.HMRDash.open('signup'); }); });
   // claudebomb.com/#login (linked from the other HMR sites' Log in buttons) opens the same Log in view
   // an account email link (confirm, new password) lands with tokens in the address: open Log in so it finishes there
   if (location.hash === '#login' || /(^#|&)(access_token|error_code)=/.test(location.hash)) loadDash(function () { window.HMRDash.open('login'); });
